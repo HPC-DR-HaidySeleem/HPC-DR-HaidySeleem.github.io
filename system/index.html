@@ -54,7 +54,7 @@ table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border-bottom:1p
 <div id="login" class="card"><img src="logo.png"><h2>تسجيل الدخول</h2>
 <input id="u" placeholder="اسم المستخدم" style="width:90%"><br><input id="p" type="password" placeholder="كلمة المرور" style="width:90%"><br>
 <button onclick="login()" style="width:90%">دخول</button>
-<p class="mut">حسابات تجريبية: haidy / 1234 (كامل) · mohamed / 1234 (مدير) · doctor1 / 1234 · doctor2 / 1234</p>
+<p class="mut">حسابات تجريبية مؤقتة: haidy / 1234 (د. هايدي سليم — كامل) · mohamed / 1234 (م. محمد النمروتي — مدير) · sally / 1234 (د. سالي طارق) · menna / 1234 (د. منة سعيد)</p>
 <p class="mut">نفس اليوزر يشتغل على الموبايل والتابلت والكمبيوتر. لتثبيته كتطبيق: زر «تثبيت التطبيق» أعلى الصفحة، أو من قائمة المتصفح «إضافة إلى الشاشة الرئيسية». بعد أول فتح يشتغل بدون إنترنت ويحفظ محليًا على الجهاز.</p></div>
 
 <div id="app" class="wrap hidden">
@@ -72,18 +72,33 @@ table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border-bottom:1p
 <script>
 const today=new Date().toISOString().slice(0,10);
 let DB=JSON.parse(localStorage.getItem('hpc_demo')||'null')||{
- users:{haidy:{pass:'1234',role:'owner',name:'د. هايدي سليم'},mohamed:{pass:'1234',role:'admin',name:'م. محمد النمروتي'},doctor1:{pass:'1234',role:'doctor',name:'دكتور ١'},doctor2:{pass:'1234',role:'doctor',name:'دكتور ٢'}},
+ users:{haidy:{pass:'1234',role:'owner',name:'د. هايدي سليم'},mohamed:{pass:'1234',role:'admin',name:'م. محمد النمروتي'},sally:{pass:'1234',role:'doctor',name:'د. سالي طارق'},menna:{pass:'1234',role:'doctor',name:'د. منة سعيد'}},
  clients:[{code:'C-1001',name:'عميل تجريبي أ',phone:'01000000001',nid:'29000000000001'},{code:'C-1002',name:'عميلة تجريبية ب',phone:'01000000002',nid:'29000000000002'}],
  pets:[{code:'HPC-0001',client:'C-1001',name:'بندق',species:'قط',sex:'ذكر',weight:4.2,age:'سنتان'},{code:'HPC-0002',client:'C-1001',name:'لولو',species:'كلب',sex:'أنثى',weight:9,age:'٣ سنوات'},{code:'HPC-0003',client:'C-1002',name:'سيمبا',species:'قط',sex:'ذكر',weight:3.5,age:'سنة'}],
  items:[{name:'كشف',price:115},{name:'تطعيم رباعي',price:520},{name:'تطعيم ثماني',price:450},{name:'تطعيم سعار',price:285},{name:'تحليل دم',price:250},{name:'جروومنج قطط',price:300},{name:'إقامة يوم بأكل',price:80}],
- invoices:[{no:today.replaceAll('-','')+'-0930-HPC-0001-C-1001-635',date:today,time:'09:30',pet:'HPC-0001',client:'C-1001',doctor:'doctor1',lines:[{name:'كشف',price:115,qty:1},{name:'تطعيم رباعي',price:520,qty:1}],total:635,paid:635,method:'كاش',diag:'فحص دوري وتطعيم'}],
- drawer:[{date:today,desc:'فاتورة HPC-0001 كاش',amount:635,method:'كاش',by:'doctor1'},{date:today,desc:'شراء خامات',amount:-200,method:'كاش',by:'haidy'}],
+ invoices:[{no:today.replaceAll('-','')+'-0930-HPC-0001-C-1001-635',date:today,time:'09:30',pet:'HPC-0001',client:'C-1001',doctor:'sally',lines:[{name:'كشف',price:115,qty:1},{name:'تطعيم رباعي',price:520,qty:1}],total:635,paid:635,method:'كاش',diag:'فحص دوري وتطعيم'}],
+ drawer:[{date:today,desc:'فاتورة HPC-0001 كاش',amount:635,method:'كاش',by:'sally'},{date:today,desc:'شراء خامات',amount:-200,method:'كاش',by:'haidy'}],
  follow:[{date:today,pet:'HPC-0002',type:'جرعة تطعيم قادمة',done:false},{date:today,pet:'HPC-0003',type:'متابعة حالة',done:false}]
 };
 let me=null,cart=[];
 const save=()=>localStorage.setItem('hpc_demo',JSON.stringify(DB));
 const money=n=>Number(n).toLocaleString('ar-EG')+' ج';
 const client=c=>DB.clients.find(x=>x.code==c), pet=c=>DB.pets.find(x=>x.code==c);
+const normName=s=>String(s||'').trim().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/\s+/g,' ').toLowerCase();
+const findItem=name=>DB.items.find(i=>normName(i.name)===normName(name));
+function upsertItem(name,price){name=String(name||'').trim().replace(/\s+/g,' ');price=Number(price);
+ const ex=findItem(name);if(ex){if(price>0)ex.price=price;return{item:ex,created:false}}
+ const item={name,price};DB.items.push(item);return{item,created:true}}
+(function migrate(){DB.users=DB.users||{};DB.items=DB.items||[];
+ const oldSally=DB.users.doctor1,oldMenna=DB.users.doctor2;
+ DB.users.sally={pass:(DB.users.sally&&DB.users.sally.pass)||(oldSally&&oldSally.pass)||'1234',role:'doctor',name:'د. سالي طارق'};
+ DB.users.menna={pass:(DB.users.menna&&DB.users.menna.pass)||(oldMenna&&oldMenna.pass)||'1234',role:'doctor',name:'د. منة سعيد'};
+ delete DB.users.doctor1;delete DB.users.doctor2;
+ const map={doctor1:'sally',doctor2:'menna'};
+ (DB.invoices||[]).forEach(i=>{if(map[i.doctor])i.doctor=map[i.doctor]});
+ (DB.drawer||[]).forEach(d=>{if(map[d.by])d.by=map[d.by]});
+ const seen=new Map();DB.items.forEach(i=>{const k=normName(i.name);if(k&&!seen.has(k))seen.set(k,i);else if(k&&Number(i.price)>0)seen.get(k).price=Number(i.price)});
+ DB.items=[...seen.values()];save()})();
 function login(){const u=document.getElementById('u').value.trim(),p=document.getElementById('p').value;
  if(!DB.users[u]||DB.users[u].pass!==p)return alert('بيانات الدخول غير صحيحة');
  me={id:u,...DB.users[u]};document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');
@@ -125,12 +140,22 @@ function caseTab(){document.getElementById('tab-case').innerHTML=`<div class="ca
  <button class="green" onclick="this.textContent='✓ تم الكشف'">تم الكشف</button><br>
  <textarea id="case-diag" placeholder="التشخيص والعلاج" style="width:95%"></textarea><br>
  <label>تطعيم / متابعة قادمة:</label><input id="case-next" type="date"><input id="case-next-type" placeholder="نوع التطعيم/الجرعة">
- <h3>بنود الحساب (تلقائي)</h3><select id="line-item">${DB.items.map((i,x)=>`<option value="${x}">${i.name} — ${i.price} ج</option>`).join('')}</select>
+ <h3>بنود الحساب</h3>
+ <input id="line-item" list="items-list" placeholder="اكتبي اسم العنصر" autocomplete="off" oninput="suggestPrice('line-item','line-price')">
+ <datalist id="items-list">${DB.items.map(i=>`<option value="${i.name}" label="${i.price} ج"></option>`).join('')}</datalist>
+ <input id="line-price" type="number" min="0" step="any" placeholder="السعر">
  <input id="line-qty" type="number" value="1" min="1" style="width:70px"><button onclick="addLine()">إضافة بند</button>
+ <p class="mut">اكتبي العنصر وسعره في كل مرة. لو العنصر اتعمل قبل كده هيظهر كاقتراح تختاريه على طول وهيتعبّى آخر سعر له، وتقدري تعدّليه قبل الإضافة؛ ومش هيتكرر في القائمة.</p>
  <div id="cart"></div><label>المدفوع:</label><input id="paid" type="number">
  <select id="method"><option>كاش</option><option>InstaPay</option><option>Vodafone Cash</option><option>POS (لاحقًا)</option></select>
  <button class="alt" onclick="issue()">إصدار الفاتورة وحفظها في الدرج</button></div>`;drawCart()}
-function addLine(){const i=DB.items[+val('line-item')];cart.push({name:i.name,price:i.price,qty:+val('line-qty')||1});drawCart()}
+function suggestPrice(nameId,priceId){const ex=findItem(val(nameId));if(ex)document.getElementById(priceId).value=ex.price;return ex}
+function refreshItemLists(){document.querySelectorAll('#items-list,#items-list2').forEach(d=>d.innerHTML=DB.items.map(i=>`<option value="${i.name}" label="${i.price} ج"></option>`).join(''))}
+function addLine(){const name=val('line-item'),price=+val('line-price');
+ if(!name)return alert('اكتبي اسم العنصر');if(!(price>0))return alert('اكتبي سعر العنصر');
+ const{item}=upsertItem(name,price);cart.push({name:item.name,price,qty:+val('line-qty')||1});
+ save();refreshItemLists();items();drawCart();
+ document.getElementById('line-item').value='';document.getElementById('line-price').value='';document.getElementById('line-qty').value=1}
 function drawCart(){const t=cart.reduce((s,l)=>s+l.price*l.qty,0);const el=document.getElementById('cart');if(!el)return;
  el.innerHTML=`<table><tr><th>البند</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th></tr>${cart.map(l=>`<tr><td>${l.name}</td><td>${l.price}</td><td>${l.qty}</td><td>${l.price*l.qty}</td></tr>`).join('')}</table><h3>الإجمالي: ${money(t)}</h3>`;
  const p=document.getElementById('paid');if(p&&!p.value)p.value=t}
@@ -145,9 +170,9 @@ function issue(){if(!cart.length)return alert('أضف بندًا واحدًا ع
 function invoices(){document.getElementById('tab-invoices').innerHTML=`<div class="card"><h2>سجل الفواتير</h2>
  <input placeholder="بحث برقم الفاتورة" style="width:60%" oninput="invSearch(this.value)"><div id="invres"></div></div>`;invSearch('')}
 function invSearch(q){const rows=DB.invoices.filter(i=>i.no.includes(q)).slice().reverse().map(i=>`<tr><td>${i.no}</td><td>${pet(i.pet)?.name||i.pet}</td>
- <td>${money(i.total)}</td><td>${money(i.paid)}</td><td>${money(i.total-i.paid)}</td><td>${i.method}</td>
+ <td>${DB.users[i.doctor]?.name||i.doctor||'—'}</td><td>${money(i.total)}</td><td>${money(i.paid)}</td><td>${money(i.total-i.paid)}</td><td>${i.method}</td>
  <td><button onclick="printInv('${i.no}')">PDF / طباعة</button><button class="green" onclick="waInv('${i.no}')">WhatsApp</button></td></tr>`).join('');
- document.getElementById('invres').innerHTML=`<table><tr><th>رقم الفاتورة</th><th>الحالة</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>الدفع</th><th></th></tr>${rows}</table>`}
+ document.getElementById('invres').innerHTML=`<table><tr><th>رقم الفاتورة</th><th>الحالة</th><th>الطبيب</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>الدفع</th><th></th></tr>${rows}</table>`}
 function printInv(no){const i=DB.invoices.find(x=>x.no==no),p=pet(i.pet),c=client(i.client);
  document.getElementById('invoice').innerHTML=`<img src="logo.png"><h2>Healthy Pet's Clinic — DR. Haidy Seleem</h2>
  <p>33 - ش. البلبيسي - نزلة كوبري الصاغة - بجوار بنزينة الغاز - حسن صالح - الزقازيق · واتساب 01111827063</p>
@@ -164,7 +189,7 @@ function drawer(){if(me.role==='doctor')return;const dr=DB.drawer.filter(d=>d.da
  document.getElementById('tab-drawer').innerHTML=`<div class="card"><h2>الدرج / الخزنة — اليوم</h2>
  <p>الداخل <b class="pos">+${money(inn)}</b> · الخارج <b class="neg">${money(out)}</b> · إقفال اليوم <b>${money(inn+out)}</b></p>
  <table><tr><th>البيان</th><th>المبلغ</th><th>الطريقة</th><th>بواسطة</th></tr>
- ${dr.map(d=>`<tr><td>${d.desc}</td><td class="${d.amount>0?'pos':'neg'}">${d.amount>0?'+':''}${money(d.amount)}</td><td>${d.method}</td><td>${d.by}</td></tr>`).join('')}</table>
+ ${dr.map(d=>`<tr><td>${d.desc}</td><td class="${d.amount>0?'pos':'neg'}">${d.amount>0?'+':''}${money(d.amount)}</td><td>${d.method}</td><td>${DB.users[d.by]?.name||d.by}</td></tr>`).join('')}</table>
  <h3>حركة خارجة / مسحوبات</h3><input id="dr-desc" placeholder="البيان (خامات / مسحوب د. هايدي / مفوض)">
  <input id="dr-amt" type="number" placeholder="المبلغ"><button class="red" onclick="addDrawer()">تسجيل بالسالب</button></div>`}
 function addDrawer(){DB.drawer.push({date:today,desc:val('dr-desc'),amount:-Math.abs(+val('dr-amt')),method:'كاش',by:me.id});renderAll()}
@@ -173,11 +198,31 @@ function follow(){const rows=DB.follow.map((f,x)=>{const p=pet(f.pet),c=p?client
  <td>${f.done?'✓ تم':'<button onclick="DB.follow['+x+'].done=true;renderAll()">تم التواصل</button>'}
  <button class="green" onclick="window.open('https://wa.me/2${c.phone}?text='+encodeURIComponent('تذكير من عيادة HPC: موعد ${f.type} لأليفكم ${p?p.name:''} اليوم. #هدفنا_راحتك_وصحة_اليفك'))">WhatsApp</button></td></tr>`}).join('');
  document.getElementById('tab-follow').innerHTML=`<div class="card"><h2>متابعات وتطعيمات</h2><table><tr><th>التاريخ</th><th>الحالة</th><th>النوع</th><th>صاحب الحالة</th><th></th></tr>${rows}</table></div>`}
-function items(){document.getElementById('tab-items').innerHTML=`<div class="card"><h2>الأصناف والأسعار</h2>
- <table><tr><th>الصنف</th><th>السعر</th></tr>${DB.items.map(i=>`<tr><td>${i.name}</td><td>${money(i.price)}</td></tr>`).join('')}</table>
- <input id="it-name" placeholder="صنف جديد"><input id="it-price" type="number" placeholder="السعر"><button onclick="addItem()">إضافة صنف</button>
- <p class="mut">الأسعار الحالية من قائمة العيادة الداخلية القديمة وتحتاج تأكيدًا قبل الاعتماد.</p></div>`}
-function addItem(){DB.items.push({name:val('it-name'),price:+val('it-price')});renderAll()}
+function items(){document.getElementById('tab-items').innerHTML=`<div class="card"><h2>العناصر والأسعار المرنة</h2>
+ <p class="mut">الدكتورة تدخل العنصر وسعره في كل مرة. العنصر السابق يظهر كاقتراح ويتعبّى آخر سعر له قابلًا للتعديل، ولا يُضاف مرتين حتى لو اختلف الهمز أو التاء المربوطة أو المسافات.</p>
+ <input id="it-name" list="items-list2" placeholder="اسم العنصر" autocomplete="off" oninput="suggestPrice('it-name','it-price')">
+ <datalist id="items-list2">${DB.items.map(i=>`<option value="${i.name}" label="${i.price} ج"></option>`).join('')}</datalist>
+ <input id="it-price" type="number" min="0" step="any" placeholder="السعر"><button onclick="addItem()">حفظ / تحديث العنصر</button>
+ <table><tr><th>العنصر</th><th>آخر سعر</th></tr>${DB.items.map(i=>`<tr><td>${i.name}</td><td>${money(i.price)}</td></tr>`).join('')}</table>
+ <h3>استيراد قائمة أسعار العيادة لاحقًا</h3>
+ <p class="mut">جاهز لاستيراد القائمة التي ستصل من كمبيوتر العيادة: CSV أو TSV أو TXT (كل سطر: العنصر,السعر) أو JSON. العناصر الموجودة تُحدّث أسعارها ولا تتكرر.</p>
+ <input id="price-import" type="file" accept=".csv,.tsv,.txt,.json" onchange="importPrices(this)">
+ <button class="alt" onclick="exportPrices()">تصدير قائمة العناصر CSV</button>
+ <p class="mut">الأسعار الظاهرة حاليًا أمثلة مؤقتة قابلة للتعديل وليست قائمة نهائية معتمدة.</p></div>`}
+function addItem(){const name=val('it-name'),price=+val('it-price');
+ if(!name)return alert('اكتبي اسم العنصر');if(!(price>0))return alert('اكتبي سعر العنصر');
+ const{item,created}=upsertItem(name,price);save();renderAll();
+ alert(created?'تمت إضافة العنصر: '+item.name:'العنصر موجود أصلًا، تم تحديث آخر سعر له: '+item.name)}
+async function importPrices(input){const f=input.files&&input.files[0];if(!f)return;
+ try{const text=await f.text();let rows=[];
+  if(f.name.toLowerCase().endsWith('.json')){const data=JSON.parse(text);rows=(Array.isArray(data)?data:data.items||[]).map(x=>({name:x.name||x['العنصر']||x['الصنف'],price:x.price??x['السعر']}))}
+  else rows=text.split(/\r?\n/).map(line=>{const parts=line.split(/[,;\t]/).map(s=>s.trim());return{name:parts[0],price:parts[1]}});
+  let added=0,updated=0;rows.forEach(r=>{const price=Number(String(r.price??'').replace(/[^0-9.]/g,''));
+   if(r.name&&price>0&&normName(r.name)!==normName('العنصر')&&normName(r.name)!==normName('الصنف')){const res=upsertItem(r.name,price);res.created?added++:updated++}});
+  save();renderAll();alert(`تم استيراد قائمة الأسعار: ${added} عنصر جديد، و${updated} عنصر تم تحديث سعره بدون تكرار.`);
+ }catch(e){alert('تعذر قراءة ملف الأسعار. تأكدي أنه CSV أو TSV أو TXT أو JSON بالصيغة الموضحة.')}input.value=''}
+function exportPrices(){const csv='العنصر,السعر\n'+DB.items.map(i=>`"${String(i.name).replaceAll('"','""')}",${i.price}`).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='hpc-price-list.csv';a.click()}
 function exportExcel(){let csv='رقم الفاتورة,التاريخ,الحالة,الإجمالي,المدفوع,المتبقي,طريقة الدفع\n'+DB.invoices.map(i=>[i.no,i.date,i.pet,i.total,i.paid,i.total-i.paid,i.method].join(',')).join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='hpc-invoices.csv';a.click()}
 </script>

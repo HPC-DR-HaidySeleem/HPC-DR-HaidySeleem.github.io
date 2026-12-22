@@ -27,6 +27,11 @@ table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border-bottom:1p
 #net{font-size:13px;background:rgba(255,255,255,.14);border-radius:20px;padding:4px 12px;white-space:nowrap}
 #net.off{background:#7a1f16}
 #installBtn{display:none;background:var(--sky)}
+.lock{background:#eef2f4;color:var(--mut);border:1px solid #c9dbe3}
+.badge.ok{background:#e2f4ec;color:var(--green)}.badge.draft{background:#fff3d6;color:#9a6a00}
+.hist{border-inline-start:4px solid var(--sky);background:#f4fafc;border-radius:8px;padding:10px 14px;margin:8px 0}
+code.itm{background:#e8f3f7;border-radius:6px;padding:2px 8px;font-weight:bold;direction:ltr;display:inline-block}
+.req{color:var(--red);font-weight:bold}
 /* ===== موبايل وتابلت: نفس النظام بنفس اليوزر ===== */
 @media(max-width:820px){
  header{padding:10px 12px;gap:10px;flex-wrap:wrap}
@@ -54,7 +59,7 @@ table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border-bottom:1p
 <div id="login" class="card"><img src="logo.png"><h2>تسجيل الدخول</h2>
 <input id="u" placeholder="اسم المستخدم" style="width:90%"><br><input id="p" type="password" placeholder="كلمة المرور" style="width:90%"><br>
 <button onclick="login()" style="width:90%">دخول</button>
-<p class="mut">حسابات تجريبية مؤقتة: haidy / 1234 (د. هايدي سليم — كامل) · mohamed / 1234 (م. محمد النمروتي — مدير) · sally / 1234 (د. سالي طارق) · menna / 1234 (د. منة سعيد)</p>
+<p class="mut">حسابات النظام: haidy / 4444 (د. هايدي سليم — كامل) · mohamed / 4444 (م. محمد النمروتي — مدير) · sally / 4444 (د. سالي طارق) · menna / 4444 (د. منة سعيد)</p>
 <p class="mut">نفس اليوزر يشتغل على الموبايل والتابلت والكمبيوتر. لتثبيته كتطبيق: زر «تثبيت التطبيق» أعلى الصفحة، أو من قائمة المتصفح «إضافة إلى الشاشة الرئيسية». بعد أول فتح يشتغل بدون إنترنت ويحفظ محليًا على الجهاز.</p></div>
 
 <div id="app" class="wrap hidden">
@@ -66,164 +71,863 @@ table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border-bottom:1p
 <section id="tab-drawer" class="tab hidden"></section>
 <section id="tab-follow" class="tab hidden"></section>
 <section id="tab-items" class="tab hidden"></section>
+<section id="tab-import" class="tab hidden"></section>
+<section id="tab-monthly" class="tab hidden"></section>
+<section id="tab-permissions" class="tab hidden"></section>
 </div>
 <div id="invoice"></div>
 
 <script>
-const today=new Date().toISOString().slice(0,10);
+const localDateStr=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const todayStr=()=>localDateStr();
+const yesterdayStr=()=>{const d=new Date();d.setDate(d.getDate()-1);return localDateStr(d)};
+const today=todayStr();
 let DB=JSON.parse(localStorage.getItem('hpc_demo')||'null')||{
- users:{haidy:{pass:'1234',role:'owner',name:'د. هايدي سليم'},mohamed:{pass:'1234',role:'admin',name:'م. محمد النمروتي'},sally:{pass:'1234',role:'doctor',name:'د. سالي طارق'},menna:{pass:'1234',role:'doctor',name:'د. منة سعيد'}},
+ users:{haidy:{pass:'4444',role:'owner',name:'د. هايدي سليم'},mohamed:{pass:'4444',role:'admin',name:'م. محمد النمروتي'},sally:{pass:'4444',role:'doctor',name:'د. سالي طارق'},menna:{pass:'4444',role:'doctor',name:'د. منة سعيد'}},
  clients:[{code:'C-1001',name:'عميل تجريبي أ',phone:'01000000001',nid:'29000000000001'},{code:'C-1002',name:'عميلة تجريبية ب',phone:'01000000002',nid:'29000000000002'}],
  pets:[{code:'HPC-0001',client:'C-1001',name:'بندق',species:'قط',sex:'ذكر',weight:4.2,age:'سنتان'},{code:'HPC-0002',client:'C-1001',name:'لولو',species:'كلب',sex:'أنثى',weight:9,age:'٣ سنوات'},{code:'HPC-0003',client:'C-1002',name:'سيمبا',species:'قط',sex:'ذكر',weight:3.5,age:'سنة'}],
- items:[{name:'كشف',price:115},{name:'تطعيم رباعي',price:520},{name:'تطعيم ثماني',price:450},{name:'تطعيم سعار',price:285},{name:'تحليل دم',price:250},{name:'جروومنج قطط',price:300},{name:'إقامة يوم بأكل',price:80}],
- invoices:[{no:today.replaceAll('-','')+'-0930-HPC-0001-C-1001-635',date:today,time:'09:30',pet:'HPC-0001',client:'C-1001',doctor:'sally',lines:[{name:'كشف',price:115,qty:1},{name:'تطعيم رباعي',price:520,qty:1}],total:635,paid:635,method:'كاش',diag:'فحص دوري وتطعيم'}],
- drawer:[{date:today,desc:'فاتورة HPC-0001 كاش',amount:635,method:'كاش',by:'sally'},{date:today,desc:'شراء خامات',amount:-200,method:'كاش',by:'haidy'}],
+ items:[{code:'ITM-001',name:'كشف',price:120},{code:'ITM-008',name:'متابعة (أثناء العلاج)',price:0},{code:'ITM-002',name:'تطعيم رباعي',price:520},{code:'ITM-003',name:'تطعيم ثماني',price:450},{code:'ITM-004',name:'تطعيم سعار',price:285},{code:'ITM-005',name:'تحليل دم',price:250},{code:'ITM-006',name:'جروومنج قطط',price:300},{code:'ITM-007',name:'إقامة يوم بأكل',price:80}],
+ invoices:[{no:today.replaceAll('-','')+'-0930-HPC-0001-C-1001-640',date:today,time:'09:30',pet:'HPC-0001',client:'C-1001',doctor:'sally',lines:[{code:'ITM-001',name:'كشف',price:120,qty:1},{code:'ITM-002',name:'تطعيم رباعي',price:520,qty:1}],total:640,paid:640,method:'كاش',diag:'فحص دوري وتطعيم',status:'issued',issued:true,temp:38.6,weight:4.2}],
+ drawer:[{date:today,desc:'فاتورة HPC-0001 كاش',amount:640,method:'كاش',by:'sally'},{date:today,desc:'شراء خامات',amount:-200,method:'كاش',by:'haidy'}],
  follow:[{date:today,pet:'HPC-0002',type:'جرعة تطعيم قادمة',done:false},{date:today,pet:'HPC-0003',type:'متابعة حالة',done:false}]
 };
-let me=null,cart=[];
+let me=null,cart=[],selectedPet=null,editingInvoiceNo=null,editingLines=null,editingPet=null;
+/* ===== صلاحية الحسابات: الدكتور (sally/menna) يرى سجل المصاريف/الدرج/الفواتير المالية
+   لليوم وأمس فقط بتوقيت الجهاز، ولا يرى ما قبل أمس ولا الإجماليات التاريخية.
+   د. هايدي (owner) ومحمد (admin) يريان السجل كاملًا. لا يؤثر هذا على الحالات/العملاء/المتابعات. ===== */
+const isDoctor=()=>!!me&&me.role==='doctor';
+/* ===== صلاحيات د. هايدي القابلة للضبط من حساب محمد فقط (محفوظة محليًا في DB.settings) =====
+   full: صلاحيات كاملة مثل محمد (سجل الحسابات من أول يوم لآخر يوم + إضافة وتعديل بيانات أي دكتور).
+   view_prices: عرض البيانات فقط (بما فيها السجل المالي كاملًا) + تعديل قائمة الأسعار فقط. */
+const haidyMode=()=>(DB.settings&&DB.settings.haidyMode==='view_prices')?'view_prices':'full';
+const isRestrictedHaidy=()=>!!me&&me.id==='haidy'&&haidyMode()==='view_prices';
+const isFullAdmin=()=>!!me&&(me.id==='mohamed'||(me.id==='haidy'&&haidyMode()==='full'));
+const canEditData=()=>!!me&&!isRestrictedHaidy();
+const canEditPrices=()=>!!me;
+const isIssued=i=>!!i&&i.status!=='draft'&&i.issued!==false;
+const canEditInvoice=i=>!!i&&(isFullAdmin()||(isDoctor()&&!isIssued(i)&&!isMonthClosed(i.date)));
+/* ===== الحساب الشهري وإغلاق الشهر (محمد ود. هايدي فقط) =====
+   افتراضات موثقة قابلة للتعديل من إعدادات الحساب الشهري (صلاحيات كاملة فقط):
+   - سعر الكشف الافتراضي 120 ج، والمتابعة أثناء العلاج 0 ج حتى التعافي وإغلاق الحالة المرضية.
+   - أساس الكشف 110 ج × عدد الكشوفات يبقى للعيادة؛ الزيادة فوق 110 في كل كشف على حدة
+     (max(0, سعر الكشف − 110) × الكمية، دون مقاصة كشف مخفّض دون 110) تُقسّم بالتساوي
+     على د. سالي ود. منة أيًّا كان من أجرى الكشف.
+   - راتب أساسي 2000 ج لكل طبيبة + نصيبها من الزيادة + حافز إثابة شهري لكل طبيبة على حدة
+     يحدده محمد ود. هايدي (بوضع الصلاحيات الكاملة)؛ ويُخصم إجمالي مستحقات الطبيبتين مرة
+     واحدة من صافي الشهر هنا، فلا تُسجَّل الرواتب حركةَ درج منفصلة وإلا احتُسبت مرتين.
+   - الوارد = حركات الدرج الموجبة في الشهر، والمنصرف = حركات الدرج السالبة (قيمة مطلقة)،
+     وصافي الربح = الوارد − المنصرف − مستحقات الطبيبتين (أساسي+نسبة+حافز). */
+const FIN_DEFAULTS={consultPrice:120,consultBase:110,baseSalary:2000};
+const finSettings=()=>Object.assign({},FIN_DEFAULTS,(DB.settings&&DB.settings.finance)||{});
+const monthOf=date=>String(date||'').slice(0,7);
+const currentMonth=()=>todayStr().slice(0,7);
+const prevMonthStr=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const monthRecord=ym=>((DB.monthly||{})[ym])||null;
+const isMonthClosed=date=>{const r=monthRecord(monthOf(date));return !!(r&&r.closed)};
+const canSeeMonthly=()=>!!me&&(me.id==='mohamed'||me.id==='haidy');
+const isConsultLine=l=>!!l&&(String(l.code||'').toUpperCase()==='ITM-001'||normName(l.name)==='كشف');
+const isFollowupLine=l=>!!l&&(normName(l.name).startsWith('متابعه'));
+function computeMonthSummary(ym){
+ const fin=finSettings(),rec=monthRecord(ym)||{};
+ const incentives=Object.assign({sally:0,menna:0},rec.incentives||{});
+ const inv=DB.invoices.filter(i=>monthOf(i.date)===ym&&isIssued(i));
+ const dr=DB.drawer.filter(d=>monthOf(d.date)===ym);
+ let consultCount=0,consultGross=0,consultExcess=0,followupCount=0;
+ inv.forEach(i=>(i.lines||[]).forEach(l=>{const qty=+l.qty||1,price=+l.price||0;
+  if(isConsultLine(l)){consultCount+=qty;consultGross+=price*qty;
+   consultExcess+=Math.max(0,price-fin.consultBase)*qty}
+  else if(isFollowupLine(l))followupCount+=qty}));
+ const consultBaseTotal=fin.consultBase*consultCount;
+ const shareEach=consultExcess/2;
+ const doctors=['sally','menna'].map(id=>({id,name:DB.users[id]?.name||id,
+  baseSalary:fin.baseSalary,share:shareEach,incentive:+incentives[id]||0,
+  total:fin.baseSalary+shareEach+(+incentives[id]||0)}));
+ const salariesTotal=doctors.reduce((s,d)=>s+d.total,0);
+ const incoming=dr.filter(d=>d.amount>0).reduce((s,d)=>s+d.amount,0);
+ const outgoing=Math.abs(dr.filter(d=>d.amount<0).reduce((s,d)=>s+d.amount,0));
+ const sales=inv.reduce((s,i)=>s+(+i.total||0),0);
+ const due=inv.reduce((s,i)=>s+((+i.total||0)-(+i.paid||0)),0);
+ const netBeforeSalaries=incoming-outgoing;
+ return{ym,settings:{...fin},consultCount,consultGross,consultBaseTotal,consultExcess,
+  shareEach,followupCount,invoicesCount:inv.length,sales,due,incoming,outgoing,
+  netBeforeSalaries,doctors,salariesTotal,netProfit:netBeforeSalaries-salariesTotal}}
+function closeMonthRecord(ym,by){
+ if(!/^\d{4}-\d{2}$/.test(ym))return{error:'شهر غير صحيح'};
+ if(ym>=currentMonth())return{error:'لا يُغلق إلا شهر سابق منتهٍ (الشهر الحالي أو القادم لا يُغلق)'};
+ DB.monthly=DB.monthly||{};
+ const rec=DB.monthly[ym]=DB.monthly[ym]||{incentives:{sally:0,menna:0}};
+ rec.closed=true;rec.closedAt=new Date().toISOString();rec.closedBy=by;
+ rec.snapshot=computeMonthSummary(ym);save();return{record:rec}}
+const canSeeFinanceDate=date=>!isDoctor()||date===todayStr()||date===yesterdayStr();
+const visibleInvoices=()=>DB.invoices.filter(i=>canSeeFinanceDate(i.date));
+const visibleDrawer=()=>DB.drawer.filter(d=>canSeeFinanceDate(d.date));
+const financeScopeNote=()=>isDoctor()?`<p class="mut">صلاحيتك تعرض حسابات اليوم (${todayStr()}) وأمس (${yesterdayStr()}) فقط.</p>`:'';
 const save=()=>localStorage.setItem('hpc_demo',JSON.stringify(DB));
 const money=n=>Number(n).toLocaleString('ar-EG')+' ج';
 const client=c=>DB.clients.find(x=>x.code==c), pet=c=>DB.pets.find(x=>x.code==c);
 const normName=s=>String(s||'').trim().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/\s+/g,' ').toLowerCase();
-const findItem=name=>DB.items.find(i=>normName(i.name)===normName(name));
-function upsertItem(name,price){name=String(name||'').trim().replace(/\s+/g,' ');price=Number(price);
- const ex=findItem(name);if(ex){if(price>0)ex.price=price;return{item:ex,created:false}}
- const item={name,price};DB.items.push(item);return{item,created:true}}
-(function migrate(){DB.users=DB.users||{};DB.items=DB.items||[];
+const findItemByCode=code=>{code=String(code||'').trim();return code?DB.items.find(i=>String(i.code||'').toUpperCase()===code.toUpperCase()):undefined};
+const findItem=q=>findItemByCode(q)||DB.items.find(i=>normName(i.name)===normName(q));
+function nextItemCode(){const used=new Set(DB.items.map(i=>String(i.code||'').toUpperCase()));let n=1;
+ while(used.has('ITM-'+String(n).padStart(3,'0')))n++;return 'ITM-'+String(n).padStart(3,'0')}
+function ensureItemCodes(){const seen=new Set();DB.items.forEach(i=>{let c=String(i.code||'').trim().toUpperCase();
+ if(!c||seen.has(c))c=nextItemCode();i.code=c;seen.add(c)})}
+function upsertItem(name,price,code){name=String(name||'').trim().replace(/\s+/g,' ');price=Number(price);
+ const ex=(code&&findItemByCode(code))||findItem(name);
+ if(ex){if(isFinite(price)&&price>=0)ex.price=price;if(name&&normName(name)!==normName(ex.code))ex.name=name;return{item:ex,created:false}}
+ const item={code:(code&&!findItemByCode(code))?String(code).trim().toUpperCase():nextItemCode(),name,price};
+ DB.items.push(item);return{item,created:true}}
+const itemOptions=()=>DB.items.map(i=>`<option value="${esc(i.code)}" label="${esc(i.name)} — ${i.price} ج"></option><option value="${esc(i.name)}" label="${esc(i.code)} — ${i.price} ج"></option>`).join('');
+(function migrate(){DB.users=DB.users||{};DB.items=DB.items||[];DB.cases=DB.cases||[];DB.vaccinations=DB.vaccinations||[];
+ DB.settings=DB.settings||{};if(!['full','view_prices'].includes(DB.settings.haidyMode))DB.settings.haidyMode='full';
+ DB.settings.finance=Object.assign({consultPrice:120,consultBase:110,baseSalary:2000},DB.settings.finance||{});
+ DB.monthly=DB.monthly||{};
+ DB.users.haidy={pass:'4444',role:'owner',name:'د. هايدي سليم'};
+ DB.users.mohamed={pass:'4444',role:'admin',name:'م. محمد النمروتي'};
+ DB.clients=DB.clients||[];DB.pets=DB.pets||[];DB.invoices=DB.invoices||[];DB.drawer=DB.drawer||[];DB.follow=DB.follow||[];
+ DB.clients.forEach(c=>{c.name=c.name||'';c.phone=c.phone||'';c.nid=c.nid||''});
+ DB.pets.forEach(p=>{p.ownerHistory=p.ownerHistory||[]});
  const oldSally=DB.users.doctor1,oldMenna=DB.users.doctor2;
- DB.users.sally={pass:(DB.users.sally&&DB.users.sally.pass)||(oldSally&&oldSally.pass)||'1234',role:'doctor',name:'د. سالي طارق'};
- DB.users.menna={pass:(DB.users.menna&&DB.users.menna.pass)||(oldMenna&&oldMenna.pass)||'1234',role:'doctor',name:'د. منة سعيد'};
+ DB.users.sally={pass:'4444',role:'doctor',name:'د. سالي طارق'};
+ DB.users.menna={pass:'4444',role:'doctor',name:'د. منة سعيد'};
  delete DB.users.doctor1;delete DB.users.doctor2;
  const map={doctor1:'sally',doctor2:'menna'};
  (DB.invoices||[]).forEach(i=>{if(map[i.doctor])i.doctor=map[i.doctor]});
  (DB.drawer||[]).forEach(d=>{if(map[d.by])d.by=map[d.by]});
  const seen=new Map();DB.items.forEach(i=>{const k=normName(i.name);if(k&&!seen.has(k))seen.set(k,i);else if(k&&Number(i.price)>0)seen.get(k).price=Number(i.price)});
- DB.items=[...seen.values()];save()})();
+ DB.items=[...seen.values()];ensureItemCodes();
+ let consultItem=DB.items.find(i=>normName(i.name)==='كشف');
+ if(!consultItem){consultItem={code:nextItemCode(),name:'كشف',price:DB.settings.finance.consultPrice};DB.items.push(consultItem)}
+ else if(consultItem.price===115)consultItem.price=120;
+ if(!DB.items.some(i=>normName(i.name).startsWith('متابعه')))
+  DB.items.push({code:nextItemCode(),name:'متابعة (أثناء العلاج)',price:0});
+ ensureItemCodes();
+ DB.invoices.forEach(i=>{if(i.status===undefined)i.status=i.issued===false?'draft':'issued';
+  if(i.issued===undefined)i.issued=i.status!=='draft';
+  i.temp=i.temp??'';i.weight=i.weight??'';
+  (i.lines||[]).forEach(l=>{if(!l.code){const it=findItem(l.name);l.code=it?it.code:''}});
+  if(!DB.cases.some(c=>c.invoiceNo===i.no))DB.cases.push({date:i.date,time:i.time||'',pet:i.pet,client:i.client,
+   doctor:i.doctor,diagnosis:i.diag||'',notes:'',temp:i.temp,weight:i.weight,invoiceNo:i.no})});
+ DB.cases.forEach(c=>{c.temp=c.temp??'';c.weight=c.weight??'';c.notes=c.notes||'';
+  c.visitType=c.visitType||'consult';c.medicalStatus=c.medicalStatus||'open'});
+ DB.invoices.forEach(i=>{i.visitType=i.visitType||((i.lines||[]).some(l=>normName(l.name).startsWith('متابعه'))&&!(i.lines||[]).some(l=>normName(l.name)==='كشف')?'followup':'consult');
+  i.medicalStatus=i.medicalStatus||'open'});
+ save()})();
 function login(){const u=document.getElementById('u').value.trim(),p=document.getElementById('p').value;
  if(!DB.users[u]||DB.users[u].pass!==p)return alert('بيانات الدخول غير صحيحة');
- me={id:u,...DB.users[u]};document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');
- document.getElementById('who').innerHTML=me.name+' <button onclick="location.reload()">خروج</button>';buildTabs();renderAll()}
-function tabsFor(){const base=[['dash','لوحة اليوم'],['clients','العملاء والحالات'],['case','تسجيل حالة'],['invoices','الفواتير'],['follow','المتابعات']];
- if(me.role!=='doctor')base.splice(4,0,['drawer','الدرج / الخزنة']); base.push(['items','الأصناف والأسعار']);return base}
+ me={id:u,...DB.users[u]};cart=[];editingInvoiceNo=null;editingLines=null;document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');
+ document.getElementById('who').innerHTML=me.name+(isRestrictedHaidy()?' (عرض وتعديل أسعار فقط)':isFullAdmin()?' (صلاحيات كاملة)':'')+' <button onclick="location.reload()">خروج</button>';buildTabs();renderAll()}
+function tabsFor(){const base=[['dash','لوحة اليوم'],['clients','العملاء والحالات'],
+ ['case',isRestrictedHaidy()?'الحالات والسجل المرضي':'تسجيل حالة'],
+ ['invoices','الفواتير'],['drawer','الدرج / المصاريف'],['follow','المتابعات']];
+ base.push(['items','الأصناف والأسعار']);
+ if(canSeeMonthly())base.push(['monthly','الحساب الشهري']);
+ if(isFullAdmin())base.push(['import','استيراد بيانات']);
+ if(me.id==='mohamed')base.push(['permissions','الصلاحيات']);return base}
 function buildTabs(){document.getElementById('tabs').innerHTML=tabsFor().map(([k,t],i)=>`<button class="${i?'':'on'}" onclick="show('${k}',this)">${t}</button>`).join('')}
 function show(k,btn){document.querySelectorAll('.tab').forEach(x=>x.classList.add('hidden'));document.getElementById('tab-'+k).classList.remove('hidden');
  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));btn.classList.add('on');renderAll()}
-function renderAll(){dash();clients();caseTab();invoices();drawer();follow();items();save()}
-function dash(){const inv=DB.invoices.filter(i=>i.date==today),dr=DB.drawer.filter(d=>d.date==today);
+function renderAll(){dash();clients();caseTab();invoices();drawer();follow();items();monthlyTab();importTab();permissionsTab();save()}
+function dash(){const t=todayStr();const inv=DB.invoices.filter(i=>i.date==t&&isIssued(i)),dr=DB.drawer.filter(d=>d.date==t);
  const sales=inv.reduce((s,i)=>s+i.total,0),inn=dr.filter(d=>d.amount>0).reduce((s,d)=>s+d.amount,0),out=dr.filter(d=>d.amount<0).reduce((s,d)=>s+d.amount,0);
- const due=DB.invoices.reduce((s,i)=>s+(i.total-i.paid),0);
- document.getElementById('tab-dash').innerHTML=`<div class="card"><h2>لوحة اليوم — ${today}</h2><div class="grid">
+ const due=visibleInvoices().filter(isIssued).reduce((s,i)=>s+(i.total-i.paid),0);
+ const allSales=DB.invoices.filter(isIssued).reduce((s,i)=>s+i.total,0);
+ const allNet=DB.drawer.reduce((s,d)=>s+d.amount,0);
+ document.getElementById('tab-dash').innerHTML=`<div class="card"><h2>لوحة اليوم — ${t}</h2>${financeScopeNote()}<div class="grid">
  <div class="kpi">مبيعات اليوم<b>${money(sales)}</b></div><div class="kpi">داخل الدرج<b class="pos">+${money(inn)}</b></div>
  <div class="kpi">خارج الدرج<b class="neg">${money(out)}</b></div><div class="kpi">رصيد الدرج اليوم<b>${money(inn+out)}</b></div>
- <div class="kpi">متبقي على العملاء<b>${money(due)}</b></div><div class="kpi">متابعات اليوم<b>${DB.follow.filter(f=>f.date==today&&!f.done).length}</b></div></div>
+ <div class="kpi">متبقي على العملاء${isDoctor()?' (اليوم وأمس)':' (كل الفترة)'}<b>${money(due)}</b></div><div class="kpi">متابعات اليوم<b>${DB.follow.filter(f=>f.date==t&&!f.done).length}</b></div>
+ ${isDoctor()?'':`<div class="kpi">إجمالي المبيعات — من أول يوم لآخر يوم<b>${money(allSales)}</b></div><div class="kpi">صافي الدرج — السجل كاملًا<b>${money(allNet)}</b></div>`}</div>
+ ${isRestrictedHaidy()?'<p class="mut">وضع صلاحياتك الحالي: عرض البيانات كاملة وتعديل قائمة الأسعار فقط (يضبطه م. محمد من تبويب الصلاحيات).</p>':''}
  <button onclick="exportExcel()">تصدير Excel</button><button class="alt" onclick="window.print()">تصدير / طباعة PDF</button></div>`}
+/* ===== صاحب الحالة: اسم + موبايل واتساب إلزامي + رقم قومي، وقابل للتعديل ونقل الملكية ===== */
+const validWhatsApp=ph=>{const d=String(ph||'').replace(/\D/g,'');
+ return /^01\d{9}$/.test(d)||/^20(1\d{9})$/.test(d)||(d.length>=10&&d.length<=15)};
+const validNid=nid=>!nid||/^\d{14}$/.test(String(nid).replace(/\D/g,''));
+function ownerInfoHtml(p){const c=client(p.client);if(!c)return '<p class="neg">صاحب الحالة غير موجود</p>';
+ return `<p>صاحب الحالة: <b>${esc(c.name)}</b> (${esc(c.code)}) · واتساب: <b dir="ltr">${esc(c.phone||'— غير مسجل')}</b> · الرقم القومي: ${esc(c.nid||'—')}
+ ${c.phone?`<a href="https://wa.me/${String(c.phone).replace(/\D/g,'').replace(/^0/,'20')}" target="_blank"><button class="green" type="button">WhatsApp</button></a>`:''}</p>`}
+function historyHtml(petCode){const p=pet(petCode);if(!p)return '';
+ const visits=DB.cases.map((c,x)=>({c,x})).filter(o=>o.c.pet===petCode)
+  .sort((a,b)=>String(b.c.date+(b.c.time||'')).localeCompare(String(a.c.date+(a.c.time||''))));
+ const vaccs=(DB.vaccinations||[]).filter(v=>v.pet===petCode)
+  .sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ const owners=(p.ownerHistory||[]).slice().reverse();
+ return `<h3>السجل المرضي — ${esc(p.name)} (${esc(p.code)})</h3>
+ ${visits.length?visits.map(({c,x})=>`<div class="hist"><b>${esc(c.date)}${c.time?' '+esc(c.time):''}</b>
+  · الطبيب: ${esc(DB.users[c.doctor]?.name||c.doctor||'—')}
+  · 🌡 الحرارة: <b>${c.temp!==''&&c.temp!=null?esc(c.temp)+' °م':'—'}</b>
+  · ⚖ الوزن: <b>${c.weight!==''&&c.weight!=null?esc(c.weight)+' كجم':'—'}</b><br>
+  التشخيص/العلاج: ${esc(c.diagnosis||'—')}${c.notes?'<br>ملاحظات: '+esc(c.notes):''}
+  ${c.client&&client(c.client)?'<br><span class="mut">صاحب الحالة وقتها: '+esc(client(c.client).name)+' ('+esc(c.client)+')</span>':''}
+  ${c.invoiceNo?'<br><span class="mut">مرتبط بـ: '+esc(c.invoiceNo)+'</span>':''}
+  <br><span class="badge ${c.medicalStatus==='closed_recovered'?'ok':'draft'}">${c.visitType==='followup'?'متابعة مجانية أثناء العلاج':'كشف'} · الحالة المرضية: ${c.medicalStatus==='closed_recovered'?'مغلقة بالتعافي ✓':'مفتوحة (قيد العلاج)'}</span>
+  ${isFullAdmin()?` <button onclick="editVisit(${x})">تعديل الكشف</button>`:''}
+  ${canEditData()&&(!isMonthClosed(c.date)||isFullAdmin())?` <button onclick="toggleMedicalStatus(${x})">${c.medicalStatus==='closed_recovered'?'إعادة فتح الحالة المرضية':'إغلاق الحالة بالتعافي ✓'}</button>`:''}
+  ${isMonthClosed(c.date)?' <span class="mut">🔒 شهر مغلق</span>':''}</div>`).join('')
+  :'<p class="mut">لا كشوفات مسجلة بعد لهذه الحالة.</p>'}
+ ${vaccs.length?`<h4>التطعيمات</h4>`+vaccs.map(v=>`<div class="hist">${esc(v.date)} — ${esc(v.type)} <span class="mut">(${esc(v.contactStatus||'')})</span></div>`).join(''):''}
+ ${owners.length?`<h4>سجل نقل الملكية</h4>`+owners.map(o=>`<div class="hist">${esc(o.date)}: من ${esc(client(o.fromClient)?.name||o.fromClient)} إلى ${esc(client(o.toClient)?.name||o.toClient)} بواسطة ${esc(DB.users[o.by]?.name||o.by)}${o.note?' — '+esc(o.note):''}</div>`).join(''):''}`}
+function toggleMedicalStatus(x){if(!canEditData())return alert('وضع العرض فقط');
+ const c=DB.cases[x];if(!c)return;
+ if(isMonthClosed(c.date)&&!isFullAdmin())return alert('هذا الشهر مغلق، ولا يعدّله إلا الصلاحيات الكاملة');
+ c.medicalStatus=c.medicalStatus==='closed_recovered'?'open':'closed_recovered';
+ const inv=DB.invoices.find(i=>i.no===c.invoiceNo);if(inv)inv.medicalStatus=c.medicalStatus;
+ save();renderAll();alert(c.medicalStatus==='closed_recovered'?'تم إغلاق الحالة المرضية بالتعافي ✓':'تمت إعادة فتح الحالة المرضية')}
+function editVisit(x){if(!isFullAdmin())return alert('تعديل الكشوفات السابقة متاح للصلاحيات الكاملة فقط');
+ const c=DB.cases[x];if(!c)return;
+ const diag=prompt('التشخيص والعلاج:',c.diagnosis||'');if(diag===null)return;
+ const temp=prompt('درجة الحرارة (°م) — اتركها فارغة إن لم تُقاس:',c.temp??'');if(temp===null)return;
+ const weight=prompt('الوزن (كجم) — اتركه فارغًا إن لم يُوزن:',c.weight??'');if(weight===null)return;
+ if(temp!==''&&!(Number(temp)>=30&&Number(temp)<=45))return alert('درجة حرارة غير منطقية');
+ if(weight!==''&&!(Number(weight)>0))return alert('وزن غير صحيح');
+ c.diagnosis=diag.trim();c.temp=temp===''?'' :Number(temp);c.weight=weight===''?'' :Number(weight);
+ const inv=DB.invoices.find(i=>i.no===c.invoiceNo);
+ if(inv){inv.diag=c.diagnosis;inv.temp=c.temp;inv.weight=c.weight;inv.editedBy=me.id;inv.editedAt=new Date().toISOString()}
+ save();renderAll();alert('تم تعديل الكشف في السجل المرضي')}
 function clients(){document.getElementById('tab-clients').innerHTML=`<div class="card"><h2>بحث عميل / حالة</h2>
  <input id="q" placeholder="موبايل أو رقم قومي أو كود الحالة HPC-0001 أو اسم" style="width:70%" oninput="search(this.value)">
- <div id="res"></div></div><div class="card"><h3>عميل وحيوان جديد</h3>
- <input id="nc-name" placeholder="اسم العميل"><input id="nc-phone" placeholder="الموبايل"><input id="nc-nid" placeholder="الرقم القومي">
+ <div id="res"></div><div id="owner-panel"></div><div id="history-panel"></div></div>
+ ${canEditData()?`<div class="card"><h3>عميل وحيوان جديد</h3>
+ <input id="nc-name" placeholder="اسم صاحب الحالة *"><input id="nc-phone" placeholder="رقم موبايل واتساب * (إلزامي)"><input id="nc-nid" placeholder="الرقم القومي (١٤ رقمًا)">
  <input id="np-name" placeholder="اسم الحيوان"><select id="np-sp"><option>قط</option><option>كلب</option><option>أخرى</option></select>
- <input id="np-w" type="number" step="0.1" placeholder="الوزن كجم"><button onclick="addClient()">حفظ وتوليد كود</button></div>`;search('')}
-function search(q){q=(q||'').trim();const rows=DB.pets.filter(p=>{const c=client(p.client);
- return !q||[p.code,p.name,c.name,c.phone,c.nid].join(' ').includes(q)}).map(p=>{const c=client(p.client);
- return `<tr><td><b>${p.code}</b></td><td>${p.name} (${p.species}/${p.sex})</td><td>${p.weight} كجم</td><td>${c.name}<br>${c.phone}</td>
- <td><button onclick="pickPet('${p.code}')">تسجيل حالة</button></td></tr>`}).join('');
- document.getElementById('res').innerHTML=`<table><tr><th>كود الحالة</th><th>الحيوان</th><th>الوزن</th><th>صاحب الحالة</th><th></th></tr>${rows||'<tr><td colspan=5>لا نتائج</td></tr>'}</table>`}
-function addClient(){const cc='C-'+(1000+DB.clients.length+1),pc='HPC-'+String(DB.pets.length+1).padStart(4,'0');
- DB.clients.push({code:cc,name:val('nc-name'),phone:val('nc-phone'),nid:val('nc-nid')});
- DB.pets.push({code:pc,client:cc,name:val('np-name'),species:val('np-sp'),sex:'—',weight:val('np-w'),age:'—'});
- alert('تم الحفظ. كود الحالة للكراسة: '+pc);renderAll()}
+ <select id="np-sex"><option>ذكر</option><option>أنثى</option><option>—</option></select>
+ <input id="np-w" type="number" step="0.1" placeholder="الوزن كجم"><button onclick="addClient()">حفظ وتوليد كود</button>
+ <p class="mut"><span class="req">*</span> اسم صاحب الحالة ورقم موبايل الواتساب إلزاميان.</p></div>`
+ :'<div class="card"><p class="mut">وضع العرض فقط: يمكنك البحث وعرض بيانات أصحاب الحالات والسجل المرضي، وتعديل قائمة الأسعار من تبويب الأصناف والأسعار.</p></div>'}`;search('')}
+function search(q){q=(q||'').trim();const rows=DB.pets.filter(p=>{const c=client(p.client)||{};
+ return !q||[p.code,p.name,c.name,c.phone,c.nid].join(' ').includes(q)}).map(p=>{const c=client(p.client)||{};
+ return `<tr><td><b>${esc(p.code)}</b></td><td>${esc(p.name)} (${esc(p.species)}/${esc(p.sex)})</td><td>${esc(p.weight)} كجم</td>
+ <td>${esc(c.name||'—')}<br><span dir="ltr">${esc(c.phone||'—')}</span><br><span class="mut">قومي: ${esc(c.nid||'—')}</span></td>
+ <td>${canEditData()?`<button onclick="pickPet('${p.code}')">تسجيل حالة</button>`:''}
+ <button class="alt" onclick="showHistory('${p.code}')">السجل المرضي</button>
+ ${canEditData()?`<button onclick="ownerEditor('${p.code}')">تعديل صاحب الحالة / نقل ملكية</button>`:''}</td></tr>`}).join('');
+ document.getElementById('res').innerHTML=`<table><tr><th>كود الحالة</th><th>الحيوان</th><th>الوزن</th><th>صاحب الحالة (واتساب / قومي)</th><th></th></tr>${rows||'<tr><td colspan=5>لا نتائج</td></tr>'}</table>`}
+function showHistory(code){const el=document.getElementById('history-panel');
+ if(el)el.innerHTML='<div class="card">'+historyHtml(code)+'</div>'}
+function ownerEditor(code){if(!canEditData())return alert('وضع العرض فقط: لا يمكن تعديل بيانات صاحب الحالة');
+ const p=pet(code),c=client(p.client);editingPet=code;
+ document.getElementById('owner-panel').innerHTML=`<div class="card"><h3>صاحب حالة ${esc(p.name)} (${esc(p.code)})</h3>
+ ${ownerInfoHtml(p)}
+ <h4>١) تعديل بيانات صاحب الحالة الحالي</h4>
+ <input id="oe-name" value="${esc(c.name)}" placeholder="اسم صاحب الحالة *">
+ <input id="oe-phone" value="${esc(c.phone)}" placeholder="رقم موبايل واتساب *">
+ <input id="oe-nid" value="${esc(c.nid)}" placeholder="الرقم القومي">
+ <button onclick="saveOwnerEdit('${p.code}')">حفظ التعديل</button>
+ <p class="mut">تنبيه: تعديل بيانات العميل ينعكس على كل حيواناته المسجلة بنفس كود العميل.</p>
+ <h4>٢) نقل الملكية لصاحب آخر (يبقى كود الحالة وسجلها المرضي والمالي كما هو)</h4>
+ <select id="tr-existing"><option value="">— اختر صاحبًا مسجلًا —</option>
+ ${DB.clients.filter(x=>x.code!==p.client).map(x=>`<option value="${esc(x.code)}">${esc(x.name)} — ${esc(x.phone)} (${esc(x.code)})</option>`).join('')}</select>
+ <p class="mut">أو صاحب جديد:</p>
+ <input id="tr-name" placeholder="اسم صاحب الحالة الجديد *"><input id="tr-phone" placeholder="رقم موبايل واتساب *"><input id="tr-nid" placeholder="الرقم القومي">
+ <input id="tr-note" placeholder="ملاحظة النقل (اختياري)" style="width:60%">
+ <button class="alt" onclick="transferOwner('${p.code}')">تنفيذ نقل الملكية</button></div>`}
+function saveOwnerEdit(code){if(!canEditData())return alert('وضع العرض فقط');
+ const p=pet(code),c=client(p.client);
+ const name=val('oe-name'),phone=val('oe-phone'),nid=val('oe-nid');
+ if(!name)return alert('اسم صاحب الحالة إلزامي');
+ if(!validWhatsApp(phone))return alert('رقم موبايل الواتساب إلزامي ويجب أن يكون رقمًا صحيحًا (مثال: 01xxxxxxxxx)');
+ if(!validNid(nid))return alert('الرقم القومي يجب أن يكون ١٤ رقمًا أو يُترك فارغًا');
+ c.name=name;c.phone=phone;c.nid=nid;save();renderAll();alert('تم حفظ بيانات صاحب الحالة')}
+function nextClientCode(){let n=1000+DB.clients.length+1;
+ while(DB.clients.some(c=>c.code==='C-'+n))n++;return 'C-'+n}
+function transferOwner(code){if(!canEditData())return alert('وضع العرض فقط');
+ const p=pet(code);let target=val('tr-existing');
+ if(!target){const name=val('tr-name'),phone=val('tr-phone'),nid=val('tr-nid');
+  if(!name)return alert('اختر صاحبًا مسجلًا أو اكتب اسم صاحب الحالة الجديد');
+  if(!validWhatsApp(phone))return alert('رقم موبايل واتساب صاحب الحالة الجديد إلزامي ويجب أن يكون صحيحًا');
+  if(!validNid(nid))return alert('الرقم القومي يجب أن يكون ١٤ رقمًا أو يُترك فارغًا');
+  target=nextClientCode();DB.clients.push({code:target,name,phone,nid})}
+ if(target===p.client)return alert('هذا هو صاحب الحالة الحالي بالفعل');
+ p.ownerHistory=p.ownerHistory||[];
+ p.ownerHistory.push({fromClient:p.client,toClient:target,date:todayStr(),by:me.id,note:val('tr-note')});
+ p.client=target;save();renderAll();
+ alert('تم نقل ملكية '+p.name+' ('+p.code+') إلى '+client(target).name+' مع الاحتفاظ بكود الحالة وسجلها المرضي والمالي كاملًا')}
+function addClient(){if(!canEditData())return alert('وضع العرض فقط: لا يمكن إضافة عملاء');
+ const name=val('nc-name'),phone=val('nc-phone'),nid=val('nc-nid');
+ if(!name)return alert('اسم صاحب الحالة إلزامي');
+ if(!validWhatsApp(phone))return alert('رقم موبايل الواتساب إلزامي ويجب أن يكون رقمًا صحيحًا (مثال: 01xxxxxxxxx)');
+ if(!validNid(nid))return alert('الرقم القومي يجب أن يكون ١٤ رقمًا أو يُترك فارغًا');
+ if(!val('np-name'))return alert('اكتب اسم الحيوان');
+ const cc=nextClientCode();
+ let n=DB.pets.length+1;while(DB.pets.some(x=>x.code==='HPC-'+String(n).padStart(4,'0')))n++;
+ const pc='HPC-'+String(n).padStart(4,'0');
+ DB.clients.push({code:cc,name,phone,nid});
+ DB.pets.push({code:pc,client:cc,name:val('np-name'),species:val('np-sp'),sex:val('np-sex'),weight:val('np-w')||'—',age:'—',ownerHistory:[]});
+ selectedPet=pc;alert('تم الحفظ. كود الحالة للكراسة: '+pc);renderAll()}
 const val=id=>document.getElementById(id).value.trim();
-function pickPet(code){document.querySelectorAll('nav button')[2].click();document.getElementById('case-pet').value=code}
-function caseTab(){document.getElementById('tab-case').innerHTML=`<div class="card"><h2>تسجيل حالة</h2>
- <select id="case-pet">${DB.pets.map(p=>`<option value="${p.code}">${p.code} — ${p.name} (${client(p.client).name})</option>`).join('')}</select>
- <input id="case-w" type="number" step="0.1" placeholder="الوزن اليوم">
+function pickPet(code){selectedPet=code;const btns=document.querySelectorAll('nav button');
+ const idx=tabsFor().findIndex(t=>t[0]==='case');if(btns[idx])btns[idx].click();
+ const sel=document.getElementById('case-pet');if(sel){sel.value=code;casePetChanged()}}
+function casePetChanged(){const sel=document.getElementById('case-pet');if(!sel)return;
+ selectedPet=sel.value;const p=pet(selectedPet);if(!p)return;
+ const ow=document.getElementById('case-owner');if(ow)ow.innerHTML=ownerInfoHtml(p);
+ const hi=document.getElementById('case-history');if(hi)hi.innerHTML=historyHtml(p.code);
+ const w=document.getElementById('case-w');if(w&&!w.value&&p.weight&&p.weight!=='—')w.placeholder='الوزن اليوم كجم (آخر وزن: '+p.weight+')'}
+function caseTab(){if(!selectedPet||!pet(selectedPet))selectedPet=DB.pets[0]?.code;
+ const petOptions=DB.pets.map(p=>`<option value="${esc(p.code)}" ${p.code===selectedPet?'selected':''}>${esc(p.code)} — ${esc(p.name)} (${esc(client(p.client)?.name||'')})</option>`).join('');
+ if(isRestrictedHaidy()){document.getElementById('tab-case').innerHTML=`<div class="card"><h2>الحالات والسجل المرضي (عرض فقط)</h2>
+  <select id="case-pet" onchange="casePetChanged()">${petOptions}</select>
+  <div id="case-owner"></div><div id="case-history"></div></div>`;casePetChanged();return}
+ document.getElementById('tab-case').innerHTML=`<div class="card"><h2>تسجيل حالة</h2>
+ <select id="case-pet" onchange="casePetChanged()">${petOptions}</select>
+ <div id="case-owner"></div>
+ <label>🌡 درجة الحرارة (°م):</label><input id="case-temp" type="number" step="0.1" min="30" max="45" placeholder="مثال: 38.5" style="width:130px">
+ <label>⚖ الوزن اليوم (كجم):</label><input id="case-w" type="number" step="0.1" min="0" placeholder="الوزن اليوم" style="width:130px">
  <button class="green" onclick="this.textContent='✓ تم الكشف'">تم الكشف</button><br>
  <textarea id="case-diag" placeholder="التشخيص والعلاج" style="width:95%"></textarea><br>
+ <label>نوع الزيارة:</label><select id="case-visit" onchange="caseVisitChanged()">
+ <option value="consult">كشف — ${finSettings().consultPrice} ج</option>
+ <option value="followup">متابعة أثناء العلاج — مجانًا (0 ج) حتى التعافي</option></select>
+ <label>الحالة المرضية:</label><select id="case-medstatus">
+ <option value="open">مفتوحة (قيد العلاج)</option>
+ <option value="closed_recovered">مغلقة بالتعافي ✓</option></select>
+ <button type="button" onclick="addConsultLine()">+ بند كشف ${finSettings().consultPrice} ج</button>
+ <button type="button" class="green" onclick="addFollowupLine()">+ بند متابعة مجانية 0 ج</button>
+ <p class="mut">سعر الكشف ${finSettings().consultPrice} ج عن كل حالة. المتابعة مجانًا أثناء العلاج حتى التعافي وإغلاق الحالة المرضية (اختر «مغلقة بالتعافي» عند آخر متابعة).</p>
  <label>تطعيم / متابعة قادمة:</label><input id="case-next" type="date"><input id="case-next-type" placeholder="نوع التطعيم/الجرعة">
  <h3>بنود الحساب</h3>
- <input id="line-item" list="items-list" placeholder="اكتبي اسم العنصر" autocomplete="off" oninput="suggestPrice('line-item','line-price')">
- <datalist id="items-list">${DB.items.map(i=>`<option value="${i.name}" label="${i.price} ج"></option>`).join('')}</datalist>
+ <input id="line-item" list="items-list" placeholder="اكتب كود العنصر (ITM-001) أو اسمه" autocomplete="off" oninput="suggestPrice('line-item','line-price')" style="width:320px">
+ <datalist id="items-list">${itemOptions()}</datalist>
  <input id="line-price" type="number" min="0" step="any" placeholder="السعر">
  <input id="line-qty" type="number" value="1" min="1" style="width:70px"><button onclick="addLine()">إضافة بند</button>
- <p class="mut">اكتبي العنصر وسعره في كل مرة. لو العنصر اتعمل قبل كده هيظهر كاقتراح تختاريه على طول وهيتعبّى آخر سعر له، وتقدري تعدّليه قبل الإضافة؛ ومش هيتكرر في القائمة.</p>
+ <p class="mut">ابحث بالكود أو الاسم؛ سيُعبَّأ آخر سعر قابلًا للتعديل قبل الإضافة، والعنصر الجديد يأخذ كودًا تلقائيًا ولا يتكرر.
+ بنود الحساب قابلة للتعديل والحذف ما دامت الفاتورة لم تُصدر نهائيًا (في السلة أو كمسودة)؛ بعد الإصدار تُقفل عن الدكتور ولا يعدّلها إلا الصلاحيات الكاملة.</p>
  <div id="cart"></div><label>المدفوع:</label><input id="paid" type="number">
  <select id="method"><option>كاش</option><option>InstaPay</option><option>Vodafone Cash</option><option>POS (لاحقًا)</option></select>
- <button class="alt" onclick="issue()">إصدار الفاتورة وحفظها في الدرج</button></div>`;drawCart()}
+ <button class="alt" onclick="issue()">إصدار الفاتورة النهائية وحفظها في الدرج</button>
+ <button onclick="saveDraft()">حفظ كمسودة (بدون إصدار — قابلة للتعديل)</button>
+ <div id="case-history"></div></div>`;drawCart();casePetChanged()}
 function suggestPrice(nameId,priceId){const ex=findItem(val(nameId));if(ex)document.getElementById(priceId).value=ex.price;return ex}
-function refreshItemLists(){document.querySelectorAll('#items-list,#items-list2').forEach(d=>d.innerHTML=DB.items.map(i=>`<option value="${i.name}" label="${i.price} ج"></option>`).join(''))}
-function addLine(){const name=val('line-item'),price=+val('line-price');
- if(!name)return alert('اكتبي اسم العنصر');if(!(price>0))return alert('اكتبي سعر العنصر');
- const{item}=upsertItem(name,price);cart.push({name:item.name,price,qty:+val('line-qty')||1});
+function refreshItemLists(){document.querySelectorAll('#items-list,#items-list2').forEach(d=>d.innerHTML=itemOptions())}
+function caseVisitChanged(){const v=val('case-visit');
+ if(v==='followup'&&!cart.some(isFollowupLine))addFollowupLine();
+ if(v==='consult'&&!cart.some(isConsultLine))addConsultLine()}
+function addConsultLine(){if(!canEditData())return alert('وضع العرض فقط');
+ const fin=finSettings();const{item}=upsertItem('كشف',fin.consultPrice);
+ cart.push({code:item.code,name:item.name,price:fin.consultPrice,qty:1});
+ save();refreshItemLists();items();drawCart()}
+function addFollowupLine(){if(!canEditData())return alert('وضع العرض فقط');
+ const{item}=upsertItem('متابعة (أثناء العلاج)',0);
+ cart.push({code:item.code,name:item.name,price:0,qty:1});
+ save();refreshItemLists();items();drawCart()}
+function addLine(){if(!canEditData())return alert('وضع العرض فقط: لا يمكن تسجيل بنود حساب');
+ const q=val('line-item');if(!q)return alert('اكتب كود العنصر أو اسمه');
+ const existing=findItem(q);const price=val('line-price')!==''?+val('line-price'):(existing?existing.price:NaN);
+ if(!(isFinite(price)&&price>=0))return alert('اكتب سعر العنصر (المتابعة أثناء العلاج 0 ج)');
+ const{item}=existing?upsertItem(existing.name,price,existing.code):upsertItem(q,price);
+ cart.push({code:item.code,name:item.name,price,qty:+val('line-qty')||1});
  save();refreshItemLists();items();drawCart();
  document.getElementById('line-item').value='';document.getElementById('line-price').value='';document.getElementById('line-qty').value=1}
+function updateCart(i,field,value){if(!canEditData())return;const l=cart[i];if(!l)return;
+ if(field==='item'){const ex=findItem(value);if(ex){l.code=ex.code;l.name=ex.name;l.price=ex.price}
+  else{const{item}=upsertItem(value,l.price);l.code=item.code;l.name=item.name}save();refreshItemLists();items()}
+ if(field==='price')l.price=+value||0;
+ if(field==='qty')l.qty=Math.max(1,+value||1);
+ drawCart()}
+function removeCart(i){if(!canEditData())return;cart.splice(i,1);drawCart()}
 function drawCart(){const t=cart.reduce((s,l)=>s+l.price*l.qty,0);const el=document.getElementById('cart');if(!el)return;
- el.innerHTML=`<table><tr><th>البند</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th></tr>${cart.map(l=>`<tr><td>${l.name}</td><td>${l.price}</td><td>${l.qty}</td><td>${l.price*l.qty}</td></tr>`).join('')}</table><h3>الإجمالي: ${money(t)}</h3>`;
- const p=document.getElementById('paid');if(p&&!p.value)p.value=t}
-function issue(){if(!cart.length)return alert('أضف بندًا واحدًا على الأقل');
- const pc=val('case-pet'),p=pet(pc),total=cart.reduce((s,l)=>s+l.price*l.qty,0),paid=+val('paid')||0,now=new Date();
- const stamp=now.toISOString().slice(0,10).replaceAll('-','')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0');
- const no=`${stamp}-${pc}-${p.client}-${total}`;
- DB.invoices.push({no,date:today,time:now.toTimeString().slice(0,5),pet:pc,client:p.client,doctor:me.id,lines:cart,total,paid,method:val('method'),diag:val('case-diag')});
- if(paid)DB.drawer.push({date:today,desc:'فاتورة '+no,amount:paid,method:val('method'),by:me.id});
- if(val('case-next'))DB.follow.push({date:val('case-next'),pet:pc,type:val('case-next-type')||'متابعة',done:false});
- cart=[];renderAll();alert('تم إصدار الفاتورة:\n'+no+(total-paid>0?'\nالمتبقي على العميل: '+money(total-paid):''))}
-function invoices(){document.getElementById('tab-invoices').innerHTML=`<div class="card"><h2>سجل الفواتير</h2>
- <input placeholder="بحث برقم الفاتورة" style="width:60%" oninput="invSearch(this.value)"><div id="invres"></div></div>`;invSearch('')}
-function invSearch(q){const rows=DB.invoices.filter(i=>i.no.includes(q)).slice().reverse().map(i=>`<tr><td>${i.no}</td><td>${pet(i.pet)?.name||i.pet}</td>
- <td>${DB.users[i.doctor]?.name||i.doctor||'—'}</td><td>${money(i.total)}</td><td>${money(i.paid)}</td><td>${money(i.total-i.paid)}</td><td>${i.method}</td>
- <td><button onclick="printInv('${i.no}')">PDF / طباعة</button><button class="green" onclick="waInv('${i.no}')">WhatsApp</button></td></tr>`).join('');
- document.getElementById('invres').innerHTML=`<table><tr><th>رقم الفاتورة</th><th>الحالة</th><th>الطبيب</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>الدفع</th><th></th></tr>${rows}</table>`}
-function printInv(no){const i=DB.invoices.find(x=>x.no==no),p=pet(i.pet),c=client(i.client);
+ el.innerHTML=`<table><tr><th>الكود</th><th>البند (قابل للتعديل قبل الإصدار)</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th><th></th></tr>
+ ${cart.map((l,i)=>`<tr><td><code class="itm">${esc(l.code||'')}</code></td>
+ <td><input value="${esc(l.name)}" list="items-list" onchange="updateCart(${i},'item',this.value)" style="width:200px"></td>
+ <td><input type="number" min="0" step="any" value="${l.price}" onchange="updateCart(${i},'price',this.value)" style="width:90px"></td>
+ <td><input type="number" min="1" value="${l.qty}" onchange="updateCart(${i},'qty',this.value)" style="width:70px"></td>
+ <td>${l.price*l.qty}</td><td><button class="red" onclick="removeCart(${i})">حذف</button></td></tr>`).join('')||'<tr><td colspan=6>لا بنود بعد</td></tr>'}</table><h3>الإجمالي: ${money(t)}</h3>`;
+ const p=document.getElementById('paid');if(p)p.value=t}
+function readTempWeight(tempId,weightId){const temp=val(tempId),weight=val(weightId);
+ if(temp!==''&&!(Number(temp)>=30&&Number(temp)<=45))return{error:'درجة حرارة غير منطقية (٣٠–٤٥ °م)'};
+ if(weight!==''&&!(Number(weight)>0))return{error:'الوزن يجب أن يكون أكبر من صفر'};
+ return{temp:temp===''?'' :Number(temp),weight:weight===''?'' :Number(weight)}}
+function upsertVisitForInvoice(inv){let c=DB.cases.find(x=>x.invoiceNo===inv.no);
+ if(!c){c={invoiceNo:inv.no};DB.cases.push(c)}
+ Object.assign(c,{date:inv.date,time:inv.time,pet:inv.pet,client:inv.client,doctor:inv.doctor,
+  diagnosis:inv.diag||'',notes:c.notes||'',temp:inv.temp??'',weight:inv.weight??'',
+  visitType:inv.visitType||'consult',medicalStatus:inv.medicalStatus||'open'});return c}
+function collectCaseInvoice(status){if(!canEditData()){alert('وضع العرض فقط: لا يمكن تسجيل حالات');return null}
+ if(isMonthClosed(todayStr())&&!isFullAdmin()){alert('هذا الشهر مغلق، ولا يعدّله إلا الصلاحيات الكاملة');return null}
+ if(!cart.length){alert('أضف بندًا واحدًا على الأقل');return null}
+ const pc=val('case-pet'),p=pet(pc),c=client(p.client);
+ if(!c||!validWhatsApp(c.phone)){alert('رقم موبايل واتساب صاحب الحالة إلزامي قبل الحفظ.\nعدّله من تبويب «العملاء والحالات» ← «تعديل صاحب الحالة / نقل ملكية».');return null}
+ const tw=readTempWeight('case-temp','case-w');if(tw.error){alert(tw.error);return null}
+ const total=cart.reduce((s,l)=>s+l.price*l.qty,0),paid=+val('paid')||0,now=new Date();
+ const stamp=localDateStr(now).replaceAll('-','')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0');
+ const no=status==='draft'?`DRAFT-${stamp}-${pc}-${Date.now().toString().slice(-5)}`:`${stamp}-${pc}-${p.client}-${total}`;
+ const inv={no,date:todayStr(),time:now.toTimeString().slice(0,5),pet:pc,client:p.client,doctor:me.id,
+  lines:cart.map(l=>({...l})),total,paid,method:val('method'),diag:val('case-diag'),
+  temp:tw.temp,weight:tw.weight,status,issued:status!=='draft',
+  visitType:(document.getElementById('case-visit')?val('case-visit'):'consult'),
+  medicalStatus:(document.getElementById('case-medstatus')?val('case-medstatus'):'open'),
+  issuedAt:status!=='draft'?now.toISOString():null,
+  nextDate:val('case-next'),nextType:val('case-next-type'),followAdded:false};
+ DB.invoices.push(inv);upsertVisitForInvoice(inv);
+ if(tw.weight!=='')p.weight=tw.weight;
+ if(status!=='draft'){if(paid)DB.drawer.push({date:todayStr(),desc:'فاتورة '+no,amount:paid,method:inv.method,by:me.id});
+  if(inv.nextDate){DB.follow.push({date:inv.nextDate,pet:pc,type:inv.nextType||'متابعة',done:false});inv.followAdded=true}}
+ cart=[];save();renderAll();return inv}
+function issue(){const inv=collectCaseInvoice('issued');if(!inv)return;
+ alert('تم إصدار الفاتورة النهائية:\n'+inv.no+(inv.total-inv.paid>0?'\nالمتبقي على العميل: '+money(inv.total-inv.paid):'')+'\nالبنود الآن مقفلة عن الدكتور، ولا يعدّلها إلا الصلاحيات الكاملة.')}
+function saveDraft(){const inv=collectCaseInvoice('draft');if(!inv)return;
+ alert('تم حفظ المسودة:\n'+inv.no+'\nيمكنك تعديل بنودها من تبويب الفواتير ثم إصدارها نهائيًا. لم تُسجَّل في الدرج بعد.')}
+function invoices(){document.getElementById('tab-invoices').innerHTML=`<div class="card"><h2>سجل الفواتير${isDoctor()?'':' — من أول يوم لآخر يوم'}</h2>${financeScopeNote()}
+ <p class="mut">المسودة قابلة لتعديل البنود من الدكتور؛ بعد إصدار الفاتورة النهائية تُقفل البنود عن الدكتور ولا يعدّلها إلا الصلاحيات الكاملة (د. هايدي بوضع كامل / م. محمد).</p>
+ <input placeholder="بحث برقم الفاتورة أو الحالة أو صاحبها" style="width:60%" oninput="invSearch(this.value)">
+ <div id="inv-editor"></div><div id="invres"></div></div>`;invSearch('');
+ if(editingInvoiceNo)renderInvoiceEditor()}
+function invSearch(q){q=(q||'').trim();
+ const rows=visibleInvoices().filter(i=>!q||[i.no,i.pet,pet(i.pet)?.name,client(i.client)?.name,i.status].join(' ').includes(q))
+ .slice().reverse().map(i=>{const draft=!isIssued(i);
+  const editBtn=canEditInvoice(i)?`<button onclick="openInvoiceEditor('${i.no}')">${draft?'تعديل بنود المسودة':'تعديل البنود (صلاحيات كاملة)'}</button>`
+   :isDoctor()&&!draft?`<button class="lock" disabled title="صدرت الفاتورة النهائية فأُقفلت البنود عن الدكتور">🔒 مقفلة بعد الإصدار</button>`:'';
+  return `<tr><td>${i.date}${isMonthClosed(i.date)?'<br><span class="mut">🔒 شهر مغلق</span>':''}</td><td>${esc(i.no)}<br><span class="badge ${draft?'draft':'ok'}">${draft?'مسودة — لم تُصدر':'صادرة نهائيًا'}</span> <span class="badge ${i.medicalStatus==='closed_recovered'?'ok':'draft'}">${i.visitType==='followup'?'متابعة مجانية':'كشف'} · ${i.medicalStatus==='closed_recovered'?'مغلقة بالتعافي':'حالة مفتوحة'}</span></td>
+  <td>${esc(pet(i.pet)?.name||i.pet)}<br><span class="mut">🌡 ${i.temp!==''&&i.temp!=null?esc(i.temp)+' °م':'—'} · ⚖ ${i.weight!==''&&i.weight!=null?esc(i.weight)+' كجم':'—'}</span></td>
+  <td>${esc(DB.users[i.doctor]?.name||i.doctor||'—')}</td><td>${money(i.total)}</td><td>${money(i.paid)}</td><td>${money(i.total-i.paid)}</td><td>${esc(i.method)}</td>
+  <td>${editBtn}
+  ${draft&&canEditInvoice(i)?`<button class="alt" onclick="finalizeDraft('${i.no}')">إصدار نهائي</button>`:''}
+  ${!draft?`<button onclick="printInv('${i.no}')">PDF / طباعة</button><button class="green" onclick="waInv('${i.no}')">WhatsApp</button>`:''}</td></tr>`}).join('');
+ document.getElementById('invres').innerHTML=`<table><tr><th>التاريخ</th><th>رقم الفاتورة / الحالة</th><th>الحيوان (حرارة/وزن)</th><th>الطبيب</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>الدفع</th><th></th></tr>${rows||'<tr><td colspan=9>لا فواتير في نطاق صلاحيتك</td></tr>'}</table>`}
+function openInvoiceEditor(no){const i=DB.invoices.find(x=>x.no==no);
+ if(!i||!canSeeFinanceDate(i.date))return alert('هذه الفاتورة خارج صلاحية العرض');
+ if(!canEditInvoice(i))return alert(isIssued(i)?'صدرت الفاتورة النهائية، فبنودها مقفلة عن الدكتور. التعديل للصلاحيات الكاملة فقط.':'لا صلاحية لتعديل هذه الفاتورة');
+ editingInvoiceNo=no;editingLines=i.lines.map(l=>({...l}));renderInvoiceEditor()}
+function syncEditorLines(){document.querySelectorAll('.edit-line').forEach((row,x)=>{
+ if(!editingLines[x])return;
+ editingLines[x].item=row.querySelector('.el-item').value.trim();
+ editingLines[x].price=+row.querySelector('.el-price').value||0;
+ editingLines[x].qty=Math.max(1,+row.querySelector('.el-qty').value||1)})}
+function renderInvoiceEditor(){const el=document.getElementById('inv-editor');if(!el)return;
+ const i=DB.invoices.find(x=>x.no===editingInvoiceNo);
+ if(!i||!canEditInvoice(i)){el.innerHTML='';editingInvoiceNo=null;editingLines=null;return}
+ const total=editingLines.reduce((s,l)=>s+(+l.price||0)*(+l.qty||1),0);
+ el.innerHTML=`<div class="card"><h3>تعديل بنود ${isIssued(i)?'الفاتورة الصادرة (صلاحيات كاملة)':'المسودة'} — ${esc(i.no)}</h3>
+ <p class="mut">الحالة: ${esc(pet(i.pet)?.name||i.pet)} (${esc(i.pet)}) · الطبيب: ${esc(DB.users[i.doctor]?.name||i.doctor)}</p>
+ <datalist id="items-list3">${itemOptions()}</datalist>
+ <table><tr><th>الكود</th><th>البند (ابحث بالكود أو الاسم)</th><th>السعر</th><th>الكمية</th><th></th></tr>
+ ${editingLines.map((l,x)=>`<tr class="edit-line"><td><code class="itm">${esc(l.code||'—')}</code></td>
+ <td><input class="el-item" value="${esc(l.name)}" list="items-list3" style="width:220px"></td>
+ <td><input class="el-price" type="number" min="0" step="any" value="${l.price}" style="width:90px"></td>
+ <td><input class="el-qty" type="number" min="1" value="${l.qty}" style="width:70px"></td>
+ <td><button class="red" onclick="removeEditorLine(${x})">حذف</button></td></tr>`).join('')}</table>
+ <input id="el-new" list="items-list3" placeholder="بند جديد بالكود أو الاسم" style="width:280px">
+ <input id="el-new-price" type="number" min="0" step="any" placeholder="السعر">
+ <input id="el-new-qty" type="number" min="1" value="1" style="width:70px">
+ <button onclick="addEditorLine()">إضافة بند</button>
+ <p>الإجمالي الحالي للبنود: <b>${money(total)}</b></p>
+ <label>المدفوع:</label><input id="el-paid" type="number" value="${i.paid}">
+ <select id="el-method">${['كاش','InstaPay','Vodafone Cash','POS (لاحقًا)'].map(m=>`<option ${m===i.method?'selected':''}>${m}</option>`).join('')}</select><br>
+ <label>🌡 الحرارة (°م):</label><input id="el-temp" type="number" step="0.1" value="${i.temp??''}" style="width:110px">
+ <label>⚖ الوزن (كجم):</label><input id="el-weight" type="number" step="0.1" value="${i.weight??''}" style="width:110px"><br>
+ <textarea id="el-diag" placeholder="التشخيص والعلاج" style="width:95%">${esc(i.diag||'')}</textarea><br>
+ <button class="green" onclick="saveInvoiceEdit()">حفظ تعديل البنود</button>
+ <button class="alt" onclick="editingInvoiceNo=null;editingLines=null;renderInvoiceEditor()">إلغاء</button></div>`}
+function addEditorLine(){syncEditorLines();const q=val('el-new');if(!q)return alert('اكتب كود البند أو اسمه');
+ const ex=findItem(q);const price=val('el-new-price')!==''?+val('el-new-price'):(ex?ex.price:NaN);
+ if(!(isFinite(price)&&price>=0))return alert('اكتب سعر البند (المتابعة 0 ج)');
+ const{item}=ex?upsertItem(ex.name,price,ex.code):upsertItem(q,price);
+ editingLines.push({code:item.code,name:item.name,price,qty:+val('el-new-qty')||1,item:item.name});
+ save();renderInvoiceEditor()}
+function removeEditorLine(x){syncEditorLines();editingLines.splice(x,1);renderInvoiceEditor()}
+function saveInvoiceEdit(){const i=DB.invoices.find(x=>x.no===editingInvoiceNo);
+ if(!i||!canEditInvoice(i))return alert('لا صلاحية لتعديل هذه الفاتورة (قد تكون صدرت نهائيًا)');
+ syncEditorLines();
+ if(!editingLines.length)return alert('يجب بقاء بند واحد على الأقل');
+ const lines=[];
+ for(const l of editingLines){const q=(l.item||l.name||'').trim();if(!q||!(isFinite(l.price)&&l.price>=0))return alert('كل بند يحتاج اسمًا/كودًا وسعرًا (المتابعة 0 ج)');
+  const ex=findItem(q);const{item}=ex?upsertItem(ex.name,l.price,ex.code):upsertItem(q,l.price);
+  lines.push({code:item.code,name:item.name,price:l.price,qty:l.qty})}
+ const tw=readTempWeight('el-temp','el-weight');if(tw.error)return alert(tw.error);
+ i.lines=lines;i.total=lines.reduce((s,l)=>s+l.price*l.qty,0);
+ i.paid=+val('el-paid')||0;i.method=val('el-method');i.diag=val('el-diag');
+ i.temp=tw.temp;i.weight=tw.weight;i.editedBy=me.id;i.editedAt=new Date().toISOString();
+ const p=pet(i.pet);if(p&&tw.weight!=='')p.weight=tw.weight;
+ upsertVisitForInvoice(i);
+ if(isIssued(i)){const d=DB.drawer.find(x=>String(x.desc).includes(i.no));
+  if(i.paid>0){if(d){d.amount=i.paid;d.method=i.method}else DB.drawer.push({date:i.date,desc:'فاتورة '+i.no,amount:i.paid,method:i.method,by:me.id})}
+  else if(d)DB.drawer.splice(DB.drawer.indexOf(d),1)}
+ editingInvoiceNo=null;editingLines=null;save();renderAll();alert('تم حفظ تعديل بنود الحساب. الإجمالي: '+money(i.total))}
+function finalizeDraft(no){const i=DB.invoices.find(x=>x.no==no);
+ if(!i||isIssued(i))return alert('هذه ليست مسودة');
+ if(!canEditInvoice(i))return alert(isMonthClosed(i.date)?'هذا الشهر مغلق، ولا يعدّله إلا الصلاحيات الكاملة':'لا صلاحية لإصدار هذه المسودة');
+ if(!confirm('إصدار الفاتورة نهائيًا؟ بعدها تُقفل البنود عن الدكتور.'))return;
+ const now=new Date(),oldNo=i.no;
+ const stamp=localDateStr(now).replaceAll('-','')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0');
+ i.no=`${stamp}-${i.pet}-${i.client}-${i.total}`;i.date=todayStr();i.time=now.toTimeString().slice(0,5);
+ i.status='issued';i.issued=true;i.issuedAt=now.toISOString();
+ const c=DB.cases.find(x=>x.invoiceNo===oldNo);if(c)c.invoiceNo=i.no;
+ upsertVisitForInvoice(i);
+ if(i.paid)DB.drawer.push({date:todayStr(),desc:'فاتورة '+i.no,amount:i.paid,method:i.method,by:me.id});
+ if(i.nextDate&&!i.followAdded){DB.follow.push({date:i.nextDate,pet:i.pet,type:i.nextType||'متابعة',done:false});i.followAdded=true}
+ if(editingInvoiceNo===oldNo){editingInvoiceNo=null;editingLines=null}
+ save();renderAll();alert('تم إصدار الفاتورة النهائية:\n'+i.no)}
+function printInv(no){const i=DB.invoices.find(x=>x.no==no);if(!i||!canSeeFinanceDate(i.date))return alert('هذه الفاتورة خارج صلاحية العرض (اليوم وأمس فقط)');if(!isIssued(i))return alert('هذه مسودة لم تُصدر نهائيًا بعد');const p=pet(i.pet),c=client(i.client);
  document.getElementById('invoice').innerHTML=`<img src="logo.png"><h2>Healthy Pet's Clinic — DR. Haidy Seleem</h2>
  <p>33 - ش. البلبيسي - نزلة كوبري الصاغة - بجوار بنزينة الغاز - حسن صالح - الزقازيق · واتساب 01111827063</p>
- <h3>فاتورة ${i.no}</h3><p>التاريخ: ${i.date} ${i.time} · الحالة: ${p.name} (${i.pet}) · صاحب الحالة: ${c.name} (${i.client})</p>
- <table><tr><th>البند</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th></tr>${i.lines.map(l=>`<tr><td>${l.name}</td><td>${l.price}</td><td>${l.qty}</td><td>${l.price*l.qty}</td></tr>`).join('')}</table>
+ <h3>فاتورة ${i.no}</h3><p>التاريخ: ${i.date} ${i.time} · الحالة: ${esc(p.name)} (${esc(i.pet)}) · صاحب الحالة: ${esc(c.name)} (${esc(i.client)}) · واتساب: ${esc(c.phone||'—')}</p>
+ <p>🌡 درجة الحرارة: ${i.temp!==''&&i.temp!=null?esc(i.temp)+' °م':'—'} · ⚖ الوزن: ${i.weight!==''&&i.weight!=null?esc(i.weight)+' كجم':'—'}${i.diag?' · التشخيص: '+esc(i.diag):''}</p>
+ <table><tr><th>الكود</th><th>البند</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th></tr>${i.lines.map(l=>`<tr><td>${esc(l.code||'')}</td><td>${esc(l.name)}</td><td>${l.price}</td><td>${l.qty}</td><td>${l.price*l.qty}</td></tr>`).join('')}</table>
  <h3>الإجمالي: ${money(i.total)} · المدفوع: ${money(i.paid)} (${i.method}) · المتبقي: ${money(i.total-i.paid)}</h3>
  <p class="mut">فاتورة عادية غير ضريبية. اسم الملف: ${i.no}.pdf</p>`;
  document.title=i.no;window.print()}
-function waInv(no){const i=DB.invoices.find(x=>x.no==no),c=client(i.client);
+function waInv(no){const i=DB.invoices.find(x=>x.no==no);if(!i||!canSeeFinanceDate(i.date))return alert('هذه الفاتورة خارج صلاحية العرض (اليوم وأمس فقط)');if(!isIssued(i))return alert('هذه مسودة لم تُصدر نهائيًا بعد');const c=client(i.client);
  const txt=encodeURIComponent(`فاتورة عيادة HPC رقم ${i.no}\nالإجمالي: ${i.total} ج · المدفوع: ${i.paid} ج · المتبقي: ${i.total-i.paid} ج`);
  window.open(`https://wa.me/2${c.phone}?text=${txt}`,'_blank')}
-function drawer(){if(me.role==='doctor')return;const dr=DB.drawer.filter(d=>d.date==today);
+function drawer(){const dr=visibleDrawer().slice().reverse();
  const inn=dr.filter(d=>d.amount>0).reduce((s,d)=>s+d.amount,0),out=dr.filter(d=>d.amount<0).reduce((s,d)=>s+d.amount,0);
- document.getElementById('tab-drawer').innerHTML=`<div class="card"><h2>الدرج / الخزنة — اليوم</h2>
- <p>الداخل <b class="pos">+${money(inn)}</b> · الخارج <b class="neg">${money(out)}</b> · إقفال اليوم <b>${money(inn+out)}</b></p>
- <table><tr><th>البيان</th><th>المبلغ</th><th>الطريقة</th><th>بواسطة</th></tr>
- ${dr.map(d=>`<tr><td>${d.desc}</td><td class="${d.amount>0?'pos':'neg'}">${d.amount>0?'+':''}${money(d.amount)}</td><td>${d.method}</td><td>${DB.users[d.by]?.name||d.by}</td></tr>`).join('')}</table>
- <h3>حركة خارجة / مسحوبات</h3><input id="dr-desc" placeholder="البيان (خامات / مسحوب د. هايدي / مفوض)">
- <input id="dr-amt" type="number" placeholder="المبلغ"><button class="red" onclick="addDrawer()">تسجيل بالسالب</button></div>`}
-function addDrawer(){DB.drawer.push({date:today,desc:val('dr-desc'),amount:-Math.abs(+val('dr-amt')),method:'كاش',by:me.id});renderAll()}
+ const t=todayStr(),todayDr=DB.drawer.filter(d=>d.date==t);
+ const tIn=todayDr.filter(d=>d.amount>0).reduce((s,d)=>s+d.amount,0),tOut=todayDr.filter(d=>d.amount<0).reduce((s,d)=>s+d.amount,0);
+ document.getElementById('tab-drawer').innerHTML=`<div class="card"><h2>سجل المصاريف / الدرج${isDoctor()?' — اليوم وأمس':' — السجل كاملًا'}</h2>${financeScopeNote()}
+ <p>اليوم: الداخل <b class="pos">+${money(tIn)}</b> · الخارج <b class="neg">${money(tOut)}</b> · إقفال اليوم <b>${money(tIn+tOut)}</b></p>
+ <p>${isDoctor()?'إجمالي اليوم وأمس':'إجمالي السجل كاملًا'}: الداخل <b class="pos">+${money(inn)}</b> · الخارج <b class="neg">${money(out)}</b> · الصافي <b>${money(inn+out)}</b></p>
+ <table><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>الطريقة</th><th>بواسطة</th><th></th></tr>
+ ${dr.map(d=>`<tr><td>${d.date}</td><td>${esc(d.desc)}</td><td class="${d.amount>0?'pos':'neg'}">${d.amount>0?'+':''}${money(d.amount)}</td><td>${esc(d.method)}</td><td>${esc(DB.users[d.by]?.name||d.by)}</td>
+ <td>${isFullAdmin()?`<button onclick="editDrawer(${DB.drawer.indexOf(d)})">تعديل</button>`:''}</td></tr>`).join('')||'<tr><td colspan=6>لا حركات في هذه الفترة</td></tr>'}</table>
+ ${isFullAdmin()?`<h3>حركة خارجة / مسحوبات</h3><input id="dr-desc" placeholder="البيان (خامات / مسحوب د. هايدي / مفوض)">
+ <input id="dr-amt" type="number" placeholder="المبلغ"><button class="red" onclick="addDrawer()">تسجيل بالسالب</button>`
+ :isRestrictedHaidy()?'<p class="mut">وضع العرض فقط: ترين سجل الحسابات كاملًا من أول يوم لآخر يوم، والتعديل متاح في قائمة الأسعار فقط.</p>':''}</div>`}
+function addDrawer(){if(!isFullAdmin())return alert('تسجيل المصاريف متاح للصلاحيات الكاملة فقط (د. هايدي بوضع كامل / م. محمد)');
+ if(!val('dr-desc')||!(+val('dr-amt')>0))return alert('اكتب البيان والمبلغ');
+ DB.drawer.push({date:todayStr(),desc:val('dr-desc'),amount:-Math.abs(+val('dr-amt')),method:'كاش',by:me.id});renderAll()}
+function editDrawer(x){if(!isFullAdmin())return alert('تعديل حركات الدرج متاح للصلاحيات الكاملة فقط');
+ const d=DB.drawer[x];if(!d)return;
+ const desc=prompt('بيان الحركة:',d.desc);if(desc===null)return;
+ const amt=prompt('المبلغ (بالسالب للخارج، بالموجب للداخل):',d.amount);if(amt===null)return;
+ if(!desc.trim()||!isFinite(Number(amt))||Number(amt)===0)return alert('بيان أو مبلغ غير صحيح');
+ d.desc=desc.trim();d.amount=Number(amt);d.editedBy=me.id;d.editedAt=new Date().toISOString();
+ save();renderAll();alert('تم تعديل حركة الدرج')}
 function follow(){const rows=DB.follow.map((f,x)=>{const p=pet(f.pet),c=p?client(p.client):{};
- return `<tr><td>${f.date} ${f.date==today?'<span class="badge">اليوم</span>':''}</td><td>${p?p.name:f.pet} (${f.pet})</td><td>${f.type}</td><td>${c.name||''} ${c.phone||''}</td>
- <td>${f.done?'✓ تم':'<button onclick="DB.follow['+x+'].done=true;renderAll()">تم التواصل</button>'}
- <button class="green" onclick="window.open('https://wa.me/2${c.phone}?text='+encodeURIComponent('تذكير من عيادة HPC: موعد ${f.type} لأليفكم ${p?p.name:''} اليوم. #هدفنا_راحتك_وصحة_اليفك'))">WhatsApp</button></td></tr>`}).join('');
+ return `<tr><td>${f.date} ${f.date==todayStr()?'<span class="badge">اليوم</span>':''}</td><td>${p?p.name:f.pet} (${f.pet})</td><td>${f.type}</td><td>${c.name||''} ${c.phone||''}</td>
+ <td>${f.done?'✓ تم':canEditData()?'<button onclick="markFollow('+x+')">تم التواصل</button>':'لم يتم بعد'}
+ ${canEditData()&&c.phone?`<button class="green" onclick="window.open('https://wa.me/2${c.phone}?text='+encodeURIComponent('تذكير من عيادة HPC: موعد ${f.type} لأليفكم ${p?p.name:''} اليوم. #هدفنا_راحتك_وصحة_اليفك'))">WhatsApp</button>`:''}</td></tr>`}).join('');
  document.getElementById('tab-follow').innerHTML=`<div class="card"><h2>متابعات وتطعيمات</h2><table><tr><th>التاريخ</th><th>الحالة</th><th>النوع</th><th>صاحب الحالة</th><th></th></tr>${rows}</table></div>`}
+function markFollow(x){if(!canEditData())return alert('وضع العرض فقط');
+ if(isMonthClosed(DB.follow[x].date)&&!isFullAdmin())return alert('هذا الشهر مغلق، ولا يعدّله إلا الصلاحيات الكاملة');
+ DB.follow[x].done=true;renderAll()}
+function itemsRows(q){q=(q||'').trim();
+ return DB.items.filter(i=>!q||String(i.code).toLowerCase().includes(q.toLowerCase())||normName(i.name).includes(normName(q)))
+ .map(i=>`<tr><td><code class="itm">${esc(i.code)}</code></td><td>${esc(i.name)}</td><td>${money(i.price)}</td></tr>`).join('')
+ ||'<tr><td colspan=3>لا عناصر مطابقة</td></tr>'}
+function filterItems(q){const el=document.getElementById('items-rows');if(el)el.innerHTML=itemsRows(q)}
 function items(){document.getElementById('tab-items').innerHTML=`<div class="card"><h2>العناصر والأسعار المرنة</h2>
- <p class="mut">الدكتورة تدخل العنصر وسعره في كل مرة. العنصر السابق يظهر كاقتراح ويتعبّى آخر سعر له قابلًا للتعديل، ولا يُضاف مرتين حتى لو اختلف الهمز أو التاء المربوطة أو المسافات.</p>
- <input id="it-name" list="items-list2" placeholder="اسم العنصر" autocomplete="off" oninput="suggestPrice('it-name','it-price')">
- <datalist id="items-list2">${DB.items.map(i=>`<option value="${i.name}" label="${i.price} ج"></option>`).join('')}</datalist>
- <input id="it-price" type="number" min="0" step="any" placeholder="السعر"><button onclick="addItem()">حفظ / تحديث العنصر</button>
- <table><tr><th>العنصر</th><th>آخر سعر</th></tr>${DB.items.map(i=>`<tr><td>${i.name}</td><td>${money(i.price)}</td></tr>`).join('')}</table>
+ <p class="mut">لكل بند كود تلقائي (ITM-001...). ابحث أو أدخل بالكود أو الاسم هنا وفي تسجيل الحالة؛ العنصر السابق يُعبَّأ آخر سعر له قابلًا للتعديل، ولا يُضاف مرتين حتى لو اختلف الهمز أو التاء المربوطة أو المسافات.
+ ${isRestrictedHaidy()?'<b>وضعك الحالي يسمح بتعديل قائمة الأسعار هذه.</b>':''}</p>
+ <input id="it-name" list="items-list2" placeholder="كود العنصر (ITM-001) أو اسمه — الجديد يأخذ كودًا تلقائيًا" autocomplete="off" oninput="suggestPrice('it-name','it-price')" style="width:360px">
+ <datalist id="items-list2">${itemOptions()}</datalist>
+ <input id="it-price" type="number" min="0" step="any" placeholder="السعر"><button onclick="addItem()">حفظ / تحديث العنصر</button><br>
+ <input placeholder="بحث في القائمة بالكود أو الاسم" style="width:320px" oninput="filterItems(this.value)">
+ <table><tr><th>الكود</th><th>العنصر</th><th>آخر سعر</th></tr><tbody id="items-rows">${itemsRows('')}</tbody></table>
  <h3>استيراد قائمة أسعار العيادة لاحقًا</h3>
- <p class="mut">جاهز لاستيراد القائمة التي ستصل من كمبيوتر العيادة: CSV أو TSV أو TXT (كل سطر: العنصر,السعر) أو JSON. العناصر الموجودة تُحدّث أسعارها ولا تتكرر.</p>
+ <p class="mut">جاهز لاستيراد القائمة التي ستصل من كمبيوتر العيادة: CSV أو TSV أو TXT (كل سطر: العنصر,السعر أو الكود,العنصر,السعر) أو JSON. العناصر الموجودة تُحدّث أسعارها ولا تتكرر، والجديدة تأخذ كودًا تلقائيًا إن لم يكن لها كود.</p>
  <input id="price-import" type="file" accept=".csv,.tsv,.txt,.json" onchange="importPrices(this)">
- <button class="alt" onclick="exportPrices()">تصدير قائمة العناصر CSV</button>
+ <button class="alt" onclick="exportPrices()">تصدير قائمة العناصر CSV (بالكود)</button>
  <p class="mut">الأسعار الظاهرة حاليًا أمثلة مؤقتة قابلة للتعديل وليست قائمة نهائية معتمدة.</p></div>`}
-function addItem(){const name=val('it-name'),price=+val('it-price');
- if(!name)return alert('اكتبي اسم العنصر');if(!(price>0))return alert('اكتبي سعر العنصر');
- const{item,created}=upsertItem(name,price);save();renderAll();
- alert(created?'تمت إضافة العنصر: '+item.name:'العنصر موجود أصلًا، تم تحديث آخر سعر له: '+item.name)}
-async function importPrices(input){const f=input.files&&input.files[0];if(!f)return;
+function addItem(){if(!canEditPrices())return alert('لا صلاحية لتعديل الأسعار');
+ const q=val('it-name'),price=+val('it-price');
+ if(!q)return alert('اكتب كود العنصر أو اسمه');if(!(isFinite(price)&&price>=0&&val('it-price')!==''))return alert('اكتب سعر العنصر (المتابعة أثناء العلاج 0 ج)');
+ const ex=findItem(q);
+ const{item,created}=ex?upsertItem(ex.name,price,ex.code):upsertItem(q,price);
+ save();renderAll();
+ alert((created?'تمت إضافة العنصر بكود '+item.code+': ':'تم تحديث آخر سعر للعنصر '+item.code+': ')+item.name)}
+async function importPrices(input){if(!canEditPrices())return alert('لا صلاحية لتعديل الأسعار');
+ const f=input.files&&input.files[0];if(!f)return;
  try{const text=await f.text();let rows=[];
-  if(f.name.toLowerCase().endsWith('.json')){const data=JSON.parse(text);rows=(Array.isArray(data)?data:data.items||[]).map(x=>({name:x.name||x['العنصر']||x['الصنف'],price:x.price??x['السعر']}))}
-  else rows=text.split(/\r?\n/).map(line=>{const parts=line.split(/[,;\t]/).map(s=>s.trim());return{name:parts[0],price:parts[1]}});
+  if(f.name.toLowerCase().endsWith('.json')){const data=JSON.parse(text);rows=(Array.isArray(data)?data:data.items||[]).map(x=>({code:x.code||x['الكود'],name:x.name||x['العنصر']||x['الصنف'],price:x.price??x['السعر']}))}
+  else rows=text.split(/\r?\n/).map(line=>{const parts=line.split(/[,;\t]/).map(s=>s.trim());
+   return parts.length>=3?{code:parts[0],name:parts[1],price:parts[2]}:{name:parts[0],price:parts[1]}});
   let added=0,updated=0;rows.forEach(r=>{const price=Number(String(r.price??'').replace(/[^0-9.]/g,''));
-   if(r.name&&price>0&&normName(r.name)!==normName('العنصر')&&normName(r.name)!==normName('الصنف')){const res=upsertItem(r.name,price);res.created?added++:updated++}});
-  save();renderAll();alert(`تم استيراد قائمة الأسعار: ${added} عنصر جديد، و${updated} عنصر تم تحديث سعره بدون تكرار.`);
- }catch(e){alert('تعذر قراءة ملف الأسعار. تأكدي أنه CSV أو TSV أو TXT أو JSON بالصيغة الموضحة.')}input.value=''}
-function exportPrices(){const csv='العنصر,السعر\n'+DB.items.map(i=>`"${String(i.name).replaceAll('"','""')}",${i.price}`).join('\n');
+   const isHeader=[normName('العنصر'),normName('الصنف'),normName('الكود')].includes(normName(r.name))||normName(r.code)===normName('الكود');
+   if(r.name&&price>0&&!isHeader){const res=upsertItem(r.name,price,r.code);res.created?added++:updated++}});
+  ensureItemCodes();save();renderAll();alert(`تم استيراد قائمة الأسعار: ${added} عنصر جديد (بأكواد تلقائية عند الحاجة)، و${updated} عنصر تم تحديث سعره بدون تكرار.`);
+ }catch(e){alert('تعذر قراءة ملف الأسعار. تأكد أنه CSV أو TSV أو TXT أو JSON بالصيغة الموضحة.')}input.value=''}
+function exportPrices(){const csv='الكود,العنصر,السعر\n'+DB.items.map(i=>`${i.code},"${String(i.name).replaceAll('"','""')}",${i.price}`).join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='hpc-price-list.csv';a.click()}
-function exportExcel(){let csv='رقم الفاتورة,التاريخ,الحالة,الإجمالي,المدفوع,المتبقي,طريقة الدفع\n'+DB.invoices.map(i=>[i.no,i.date,i.pet,i.total,i.paid,i.total-i.paid,i.method].join(',')).join('\n');
+/* ===== تبويب الحساب الشهري: محمد ود. هايدي فقط (الدكتورات لا يريانه إطلاقًا) ===== */
+let monthlyYm=null;
+function monthlyTab(){const el=document.getElementById('tab-monthly');if(!el)return;
+ if(!canSeeMonthly()){el.innerHTML='';return}
+ if(!monthlyYm)monthlyYm=prevMonthStr();
+ const ym=monthlyYm,fin=finSettings(),rec=monthRecord(ym)||{};
+ const live=computeMonthSummary(ym),closed=!!rec.closed,snap=rec.snapshot;
+ const shown=closed&&snap?snap:live;
+ const stale=closed&&snap&&JSON.stringify(snap)!==JSON.stringify(live);
+ const docRows=shown.doctors.map(d=>`<tr><td>${esc(d.name)}</td><td>${money(d.baseSalary)}</td>
+  <td>${money(d.share)}</td><td>${money(d.incentive)}</td><td><b>${money(d.total)}</b></td></tr>`).join('');
+ const closedList=Object.keys(DB.monthly||{}).filter(k=>DB.monthly[k].closed).sort().reverse()
+  .map(k=>{const r=DB.monthly[k];return `<tr><td>${k}</td><td>${r.snapshot?money(r.snapshot.netProfit):'—'}</td>
+   <td>${esc(DB.users[r.closedBy]?.name||r.closedBy||'—')}</td><td>${esc((r.closedAt||'').slice(0,10))}</td>
+   <td><button onclick="monthlyYm='${k}';renderAll()">عرض</button></td></tr>`}).join('');
+ el.innerHTML=`<div class="card"><h2>الحساب الشهري — مرتبات الدكاترة ونسبتهم وصافي الربح</h2>
+ <p class="mut">هذا القسم ظاهر لمحمد ود. هايدي فقط، ولا يظهر للدكتورات (صلاحيتهن حسابات اليوم وأمس فقط).
+ ${isRestrictedHaidy()?'وضعك الحالي عرض فقط: ترين الملخص كاملًا، والتعديل والحافز وإغلاق الشهر للصلاحيات الكاملة.':''}</p>
+ <label>الشهر:</label><input id="mo-ym" type="month" value="${ym}" onchange="monthlyYm=this.value;renderAll()">
+ <button onclick="monthlyYm=prevMonthStr();renderAll()">الشهر السابق</button>
+ <button onclick="monthlyYm=currentMonth();renderAll()">الشهر الحالي</button>
+ ${closed?`<span class="badge ok">🔒 شهر مغلق — الملخص مجمّد كما أُغلق بواسطة ${esc(DB.users[rec.closedBy]?.name||rec.closedBy||'')} (${esc((rec.closedAt||'').slice(0,10))})، ولا يعدّل سجلاته إلا الصلاحيات الكاملة</span>`
+  :'<span class="badge draft">شهر مفتوح — الأرقام حية وتتحدث مع كل فاتورة وحركة درج</span>'}
+ ${stale?'<p class="neg">تنبيه: حدثت تعديلات بصلاحيات كاملة بعد الإغلاق، فالملخص المجمّد أدناه لا يعكسها. راجع ثم «تحديث إغلاق الشهر» لتجميد الأرقام الجديدة.</p>':''}
+ <h3>حساب الكشوفات فقط طوال الشهر</h3>
+ <p>عدد الكشوفات: <b>${shown.consultCount}</b> · إجمالي قيمة الكشوفات: <b>${money(shown.consultGross)}</b>
+ · متابعات مجانية أثناء العلاج: <b>${shown.followupCount}</b></p>
+ <p class="mut">طريقة الحساب حرفيًا: من قيمة كل كشف <b>${fin.consultBase} ج</b> أساس يبقى للعيادة
+ (الأساس الكلي = ${fin.consultBase} × ${shown.consultCount} = <b>${money(shown.consultBaseTotal)}</b>)،
+ والزيادة فوق ${fin.consultBase} ج في كل كشف على حدة (بسعر كشف ${fin.consultPrice} ج تكون الزيادة
+ ${Math.max(0,fin.consultPrice-fin.consultBase)} ج للكشف) إجماليها <b>${money(shown.consultExcess)}</b>
+ وتتقسم بالتساوي على الدكتورتين: <b>${money(shown.shareEach)}</b> لكل واحدة، أيًّا كان من أجرى الكشف.
+ كشف مخفّض دون ${fin.consultBase} ج لا يخصم من زيادة كشف آخر.</p>
+ <h3>مصاريف مرتبات الدكاترة ونسبتهم من أرباح الكشوفات + حافز إثابة</h3>
+ <table><tr><th>الطبيبة</th><th>راتب أساسي</th><th>نصيبها من زيادة الكشوفات</th><th>حافز إثابة الشهر</th><th>إجمالي المستحق</th></tr>
+ ${docRows}
+ <tr><td><b>إجمالي مستحقات الدكاترة (يُخصم من أرباح الشهر)</b></td><td colspan="3"></td><td><b>${money(shown.salariesTotal)}</b></td></tr></table>
+ ${isFullAdmin()?`<h4>حافز إثابة شهر ${ym} (يحدده د. هايدي ومحمد حسب الأرباح الشهرية ومعدلات الأداء)</h4>
+ <label>حافز د. سالي طارق:</label><input id="mo-inc-sally" type="number" min="0" step="any" value="${(rec.incentives||{}).sally||0}">
+ <label>حافز د. منة سعيد:</label><input id="mo-inc-menna" type="number" min="0" step="any" value="${(rec.incentives||{}).menna||0}">
+ <button class="green" onclick="saveIncentives()">حفظ الحافز وحسم الرواتب من أرباح الشهر</button>
+ <p class="mut">عند حفظ الحافز تُحسم الرواتب تلقائيًا: يُخصم (الأساسي + النسبة + الحافز) للدكتورتين من صافي الشهر في الملخص أدناه. الحافز يُدخل لكل طبيبة على حدة، فأدخل القيمة نفسها للاثنتين إن أردته متساويًا. لا تُسجَّل الرواتب حركةَ درج منفصلة حتى لا تُخصم مرتين.</p>
+ <h4>إعدادات الحساب (قابلة للتعديل من محمد / د. هايدي بصلاحيات كاملة)</h4>
+ <label>سعر الكشف الافتراضي:</label><input id="mo-set-consult" type="number" min="0" step="any" value="${fin.consultPrice}" style="width:100px">
+ <label>أساس الكشف للعيادة:</label><input id="mo-set-base" type="number" min="0" step="any" value="${fin.consultBase}" style="width:100px">
+ <label>الراتب الأساسي لكل طبيبة:</label><input id="mo-set-salary" type="number" min="0" step="any" value="${fin.baseSalary}" style="width:110px">
+ <button onclick="saveFinanceSettings()">حفظ الإعدادات</button>
+ <p class="mut">تغيير الإعدادات يسري على الحساب الحي للشهور المفتوحة وعلى سعر بند الكشف الافتراضي، ولا يغيّر ملخص شهر أُغلق وجُمّد إلا بتحديث إغلاقه.</p>`:''}
+ <h3>ملخص الشهر ${ym}${closed?' (مجمّد عند الإغلاق)':''}</h3>
+ <div class="grid">
+ <div class="kpi">الوارد للعيادة (درج موجب)<b class="pos">+${money(shown.incoming)}</b></div>
+ <div class="kpi">المنصرف من الدرج<b class="neg">-${money(shown.outgoing)}</b></div>
+ <div class="kpi">الصافي قبل الرواتب<b>${money(shown.netBeforeSalaries)}</b></div>
+ <div class="kpi">مرتبات ونسبة وحافز الدكاترة<b class="neg">-${money(shown.salariesTotal)}</b></div>
+ <div class="kpi">صافي ربح الشهر<b class="${shown.netProfit>=0?'pos':'neg'}">${money(shown.netProfit)}</b></div>
+ <div class="kpi">مبيعات مفوترة (صادرة)<b>${money(shown.sales)}</b></div>
+ <div class="kpi">متبقي على العملاء من فواتير الشهر<b>${money(shown.due)}</b></div>
+ <div class="kpi">فواتير صادرة في الشهر<b>${shown.invoicesCount}</b></div></div>
+ <p class="mut">الوارد والمنصرف من حركات الدرج في الشهر؛ المنصرف الشامل للرواتب = منصرف الدرج + مستحقات الدكاترة (${money(shown.outgoing+shown.salariesTotal)})، وصافي الربح = الوارد − المنصرف الشامل.</p>
+ ${isFullAdmin()?(closed
+  ?`<button class="alt" onclick="closeMonthUi(true)">تحديث إغلاق الشهر (تجميد الأرقام الحالية)</button>
+    <button class="red" onclick="reopenMonthUi()">إعادة فتح الشهر</button>`
+  :`<button class="green" onclick="closeMonthUi(false)">إغلاق الشهر ${ym} وتجميد ملخصه</button>
+    <p class="mut">إغلاق الشهر متاح لشهر سابق منتهٍ فقط، ويجمّد إجماليه وصافي ربحه ويمنع تعديل سجلاته إلا بصلاحيات كاملة.</p>`):''}
+ ${closedList?`<h3>شهور مغلقة</h3><table><tr><th>الشهر</th><th>صافي الربح المجمّد</th><th>أغلقه</th><th>تاريخ الإغلاق</th><th></th></tr>${closedList}</table>`:''}
+ </div>`}
+function saveIncentives(){if(!isFullAdmin())return alert('تحديد حافز الإثابة متاح لمحمد ود. هايدي بصلاحيات كاملة فقط');
+ const ym=monthlyYm||prevMonthStr();
+ const sally=+val('mo-inc-sally'),menna=+val('mo-inc-menna');
+ if(!(sally>=0)||!(menna>=0))return alert('الحافز يجب أن يكون صفرًا أو أكثر');
+ DB.monthly=DB.monthly||{};const rec=DB.monthly[ym]=DB.monthly[ym]||{};
+ rec.incentives={sally,menna};rec.incentiveBy=me.id;rec.incentiveAt=new Date().toISOString();
+ save();renderAll();
+ const sum=computeMonthSummary(ym);
+ alert('تم حفظ حافز إثابة '+ym+' وحسم الرواتب من أرباح الشهر.\nإجمالي مستحقات الدكاترة: '+money(sum.salariesTotal)+'\nصافي ربح الشهر بعد الحسم: '+money(sum.netProfit)
+  +(rec.closed?'\nملحوظة: الشهر مغلق، فحدّث إغلاقه لتجميد الأرقام الجديدة.':''))}
+function saveFinanceSettings(){if(!isFullAdmin())return alert('تعديل إعدادات الحساب متاح للصلاحيات الكاملة فقط');
+ const consultPrice=+val('mo-set-consult'),consultBase=+val('mo-set-base'),baseSalary=+val('mo-set-salary');
+ if(!(consultPrice>=0)||!(consultBase>=0)||!(baseSalary>=0))return alert('الإعدادات يجب أن تكون صفرًا أو أكثر');
+ DB.settings=DB.settings||{};DB.settings.finance={consultPrice,consultBase,baseSalary};
+ upsertItem('كشف',consultPrice);save();renderAll();
+ alert('تم حفظ الإعدادات: كشف '+consultPrice+' ج، أساس '+consultBase+' ج للعيادة، راتب أساسي '+baseSalary+' ج لكل طبيبة.')}
+function closeMonthUi(update){if(!isFullAdmin())return alert('إغلاق الشهر متاح لمحمد ود. هايدي بصلاحيات كاملة فقط');
+ const ym=monthlyYm||prevMonthStr();
+ const sum=computeMonthSummary(ym);
+ if(!confirm((update?'تحديث إغلاق':'إغلاق')+' شهر '+ym+' وتجميد ملخصه؟\nالوارد: '+money(sum.incoming)
+  +'\nالمنصرف شامل الرواتب: '+money(sum.outgoing+sum.salariesTotal)
+  +'\nصافي الربح: '+money(sum.netProfit)
+  +'\nبعد الإغلاق لا يعدّل سجلات هذا الشهر إلا الصلاحيات الكاملة.'))return;
+ const res=closeMonthRecord(ym,me.id);
+ if(res.error)return alert(res.error);
+ renderAll();alert('تم '+(update?'تحديث إغلاق':'إغلاق')+' شهر '+ym+' وتجميد ملخصه. صافي الربح: '+money(sum.netProfit))}
+function reopenMonthUi(){if(!isFullAdmin())return alert('إعادة فتح الشهر متاحة للصلاحيات الكاملة فقط');
+ const ym=monthlyYm||prevMonthStr();const rec=monthRecord(ym);if(!rec||!rec.closed)return;
+ if(!confirm('إعادة فتح شهر '+ym+'؟ سيُلغى تجميد ملخصه وتصبح أرقامه حية من جديد.'))return;
+ rec.closed=false;rec.reopenedBy=me.id;rec.reopenedAt=new Date().toISOString();delete rec.snapshot;
+ save();renderAll();alert('تمت إعادة فتح شهر '+ym)}
+
+/* ===== استيراد بيانات آمن (haidy / mohamed فقط) — ملف JSON محلي، معاينة قبل الدمج، بدون تكرار =====
+   الصيغة المتوقعة: {clients:[{code,name,phone,nationalId}],pets:[{code,clientCode,name,species,sex,weight}],
+   cases:[{date,petCode,clientCode,doctor,diagnosis,notes,temp,weight}],vaccinations:[{date,petCode,clientCode,type,contactStatus}]}
+   لا يُرفع أي شيء لأي خادم: القراءة والدمج والحفظ كلها محليًا على هذا الجهاز (localStorage). */
+let pendingImport=null,importMessage='';
+const canImport=()=>isFullAdmin();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sVal=v=>String(v??'').trim();
+const normPhone=s=>{let d=String(s||'').replace(/\D/g,'');
+ if(d.startsWith('0020'))d='0'+d.slice(4);else if(d.startsWith('20')&&d.length===12)d='0'+d.slice(2);return d};
+const isEmptyField=v=>v===undefined||v===null||v===''||v==='—';
+function buildImportPlan(data){
+ DB.cases=DB.cases||[];DB.vaccinations=DB.vaccinations||[];
+ const st=()=>({total:0,add:0,duplicate:0,invalid:0,orphan:0});
+ const stats={clients:st(),pets:st(),cases:st(),vaccinations:st()};
+ const plan={clientsToAdd:[],petsToAdd:[],casesToAdd:[],vaccinationsToAdd:[],followToAdd:[],updates:[],stats};
+ const fillMissing=(target,fields)=>{const f={};Object.entries(fields).forEach(([k,v])=>{
+  if(!isEmptyField(v)&&isEmptyField(target[k]))f[k]=v});if(Object.keys(f).length)plan.updates.push({target,fields:f})};
+ /* العملاء: المطابقة بالكود أو الهاتف (بعد توحيد صيغته) أو الرقم القومي */
+ const clientByCode=new Map(DB.clients.map(c=>[sVal(c.code),c]));
+ const clientByPhone=new Map(),clientByNid=new Map();
+ DB.clients.forEach(c=>{const ph=normPhone(c.phone);if(ph)clientByPhone.set(ph,c);
+  if(sVal(c.nid))clientByNid.set(sVal(c.nid),c)});
+ const clientMap=new Map(); /* كود العميل في الملف ← كوده الفعلي عندنا */
+ (data.clients||[]).forEach(raw=>{const S=stats.clients;S.total++;
+  const code=sVal(raw&&raw.code),name=sVal(raw&&raw.name),phone=sVal(raw&&raw.phone),
+        nid=sVal(raw&&(raw.nationalId??raw.nid));
+  if(!name||(!code&&!phone)){S.invalid++;return}
+  const ex=(code&&clientByCode.get(code))||(phone&&clientByPhone.get(normPhone(phone)))||(nid&&clientByNid.get(nid));
+  if(ex){S.duplicate++;if(code)clientMap.set(code,sVal(ex.code));
+   fillMissing(ex,{name,phone,nid});return}
+  let newCode=code;if(!newCode){let n=1000+DB.clients.length+plan.clientsToAdd.length+1;
+   while(clientByCode.has('C-'+n))n++;newCode='C-'+n}
+  const rec={code:newCode,name,phone,nid};plan.clientsToAdd.push(rec);S.add++;
+  clientByCode.set(newCode,rec);if(phone)clientByPhone.set(normPhone(phone),rec);
+  if(nid)clientByNid.set(nid,rec);if(code)clientMap.set(code,newCode)});
+ /* الحيوانات: المطابقة بالكود، وربط صاحبها عبر خريطة العملاء */
+ const petByCode=new Map(DB.pets.map(p=>[sVal(p.code),p]));
+ const petMap=new Map();
+ (data.pets||[]).forEach(raw=>{const S=stats.pets;S.total++;
+  const code=sVal(raw&&raw.code),name=sVal(raw&&raw.name),clientCode=sVal(raw&&(raw.clientCode??raw.client));
+  if(!name||!clientCode){S.invalid++;return}
+  const actualClient=clientMap.get(clientCode)||(clientByCode.has(clientCode)?clientCode:null);
+  if(!actualClient){S.orphan++;return}
+  const species=sVal(raw.species),sex=sVal(raw.sex),
+        weight=(raw.weight===''||raw.weight==null||!isFinite(Number(raw.weight)))?'':Number(raw.weight);
+  const ex=code&&petByCode.get(code);
+  if(ex){S.duplicate++;petMap.set(code,sVal(ex.code));fillMissing(ex,{species,sex,weight});return}
+  let newCode=code;if(!newCode){let n=DB.pets.length+plan.petsToAdd.length+1;
+   while(petByCode.has('HPC-'+String(n).padStart(4,'0')))n++;newCode='HPC-'+String(n).padStart(4,'0')}
+  const rec={code:newCode,client:actualClient,name,species:species||'—',sex:sex||'—',
+   weight:isEmptyField(weight)?'—':weight,age:sVal(raw.age)||'—',ownerHistory:[]};
+  plan.petsToAdd.push(rec);S.add++;petByCode.set(newCode,rec);if(code)petMap.set(code,newCode)});
+ const resolvePet=petCode=>petMap.get(petCode)||(petByCode.has(petCode)?petCode:null);
+ const resolveClient=(clientCode,actualPet)=>clientMap.get(clientCode)||
+  (clientByCode.has(clientCode)?clientCode:null)||sVal((petByCode.get(actualPet)||{}).client);
+ /* الحالات: لا كود لها في الصيغة، فالمطابقة بمفتاح مركّب */
+ const caseKey=c=>[sVal(c.date),sVal(c.pet??c.petCode),sVal(c.client??c.clientCode),
+  normName(c.doctor),normName(c.diagnosis),normName(c.notes)].join('|');
+ const caseKeys=new Set(DB.cases.map(caseKey));
+ (data.cases||[]).forEach(raw=>{const S=stats.cases;S.total++;
+  const date=sVal(raw&&raw.date),petCode=sVal(raw&&(raw.petCode??raw.pet)),
+        diagnosis=sVal(raw&&raw.diagnosis);
+  if(!date||!petCode||!diagnosis){S.invalid++;return}
+  const actualPet=resolvePet(petCode);if(!actualPet){S.orphan++;return}
+  const rec={date,pet:actualPet,client:resolveClient(sVal(raw.clientCode??raw.client),actualPet),
+   doctor:sVal(raw.doctor),diagnosis,notes:sVal(raw.notes),
+   temp:(raw.temp===''||raw.temp==null||!isFinite(Number(raw.temp)))?'':Number(raw.temp),
+   weight:(raw.weight===''||raw.weight==null||!isFinite(Number(raw.weight)))?'':Number(raw.weight)};
+  const k=caseKey(rec);if(caseKeys.has(k)){S.duplicate++;return}
+  caseKeys.add(k);plan.casesToAdd.push(rec);S.add++});
+ /* التطعيمات: مفتاح مركّب، والقادمة منها تظهر أيضًا في المتابعات */
+ const vaccKey=v=>[sVal(v.date),sVal(v.pet??v.petCode),normName(v.type)].join('|');
+ const vaccKeys=new Set(DB.vaccinations.map(vaccKey));
+ const followKeys=new Set(DB.follow.map(f=>[sVal(f.date),sVal(f.pet),normName(f.type)].join('|')));
+ (data.vaccinations||[]).forEach(raw=>{const S=stats.vaccinations;S.total++;
+  const date=sVal(raw&&raw.date),petCode=sVal(raw&&(raw.petCode??raw.pet)),type=sVal(raw&&raw.type);
+  if(!date||!petCode||!type){S.invalid++;return}
+  const actualPet=resolvePet(petCode);if(!actualPet){S.orphan++;return}
+  const contactStatus=sVal(raw.contactStatus);
+  const rec={date,pet:actualPet,client:resolveClient(sVal(raw.clientCode??raw.client),actualPet),
+   type,contactStatus:contactStatus||'غير محدد'};
+  const k=vaccKey(rec);
+  if(vaccKeys.has(k))S.duplicate++;else{vaccKeys.add(k);plan.vaccinationsToAdd.push(rec);S.add++}
+  if(date>=todayStr()){const fk=[date,actualPet,normName(type)].join('|');
+   if(!followKeys.has(fk)){followKeys.add(fk);
+    plan.followToAdd.push({date,pet:actualPet,type,
+     done:/تم|مكتمل|done|contacted/i.test(contactStatus)})}}});
+ return plan}
+function applyImportPlan(plan){
+ plan.updates.forEach(u=>Object.entries(u.fields).forEach(([k,v])=>{
+  if(isEmptyField(u.target[k]))u.target[k]=v}));
+ DB.clients.push(...plan.clientsToAdd);DB.pets.push(...plan.petsToAdd);
+ DB.cases.push(...plan.casesToAdd);DB.vaccinations.push(...plan.vaccinationsToAdd);
+ DB.follow.push(...plan.followToAdd);save()}
+function importPreviewHtml(){
+ if(!pendingImport)return'';
+ const{plan,fileName}=pendingImport,S=plan.stats;
+ const row=(label,x)=>`<tr><td>${label}</td><td>${x.total}</td><td><b>${x.add}</b></td>
+  <td>${x.duplicate}</td><td>${x.invalid}</td><td>${x.orphan}</td></tr>`;
+ return `<h3>معاينة قبل الدمج — ${esc(fileName)}</h3>
+ <table><tr><th>القسم</th><th>في الملف</th><th>جديد سيُضاف</th><th>مكرر سيُتخطى</th>
+ <th>غير صالح</th><th>مرجعه غير موجود</th></tr>
+ ${row('العملاء',S.clients)}${row('الحيوانات',S.pets)}${row('الحالات',S.cases)}${row('التطعيمات',S.vaccinations)}
+ </table>
+ <p class="mut">المكرر لا يُضاف مرة ثانية (العملاء بالكود أو الهاتف أو الرقم القومي، والحيوانات بالكود،
+ والحالات والتطعيمات بمفتاح مركّب من التاريخ والحيوان والنوع/التشخيص)، لكن تُستكمل منه الحقول الفارغة فقط
+ دون تغيير أي بيانات موجودة. التطعيمات القادمة (${plan.followToAdd.length}) ستظهر أيضًا في تبويب المتابعات.
+ قبل الدمج تُحفظ نسخة احتياطية محلية من البيانات الحالية يمكن الرجوع لها من هذه الصفحة.</p>
+ <button class="green" onclick="confirmImport()">تأكيد الدمج والحفظ محليًا</button>
+ <button class="alt" onclick="cancelImport()">إلغاء</button>`}
+function importTab(){const el=document.getElementById('tab-import');if(!el)return;
+ if(!canImport()){el.innerHTML='';return}
+ let backupAt='';try{const b=JSON.parse(localStorage.getItem('hpc_demo_backup')||'null');
+  if(b&&b.at)backupAt=b.at}catch(e){}
+ el.innerHTML=`<div class="card"><h2>استيراد بيانات</h2>
+ <p class="mut">اختر ملف JSON من هذا الجهاز يحتوي قاعدة العملاء والحيوانات والحالات والتطعيمات بالصيغة:
+ <span dir="ltr">{clients:[{code,name,phone,nationalId}], pets:[{code,clientCode,name,species,sex,weight}],
+ cases:[{date,petCode,clientCode,doctor,diagnosis,notes}],
+ vaccinations:[{date,petCode,clientCode,type,contactStatus}]}</span></p>
+ <p class="mut">ستظهر معاينة بالأعداد أولًا، ولن يتم الدمج إلا بعد التأكيد. الملف يُقرأ ويُحفظ محليًا على
+ هذا الجهاز فقط ولا يُرفع لأي مكان. هذا القسم ظاهر للصلاحيات الكاملة فقط (د. هايدي بوضع كامل / م. محمد).</p>
+ <input id="data-import" type="file" accept=".json,application/json" onchange="previewImport(this)">
+ <div id="import-preview">${importPreviewHtml()}</div>
+ ${importMessage?`<p><b>${esc(importMessage)}</b></p>`:''}
+ ${backupAt?`<hr><p class="mut">توجد نسخة احتياطية محلية من قبل آخر استيراد (${esc(backupAt)}).</p>
+ <button class="red" onclick="restoreImportBackup()">استعادة البيانات لما قبل آخر استيراد</button>`:''}
+ </div>`}
+async function previewImport(input){if(!canImport())return alert('الاستيراد متاح للصلاحيات الكاملة فقط (د. هايدي بوضع كامل / م. محمد)');
+ const f=input.files&&input.files[0];if(!f)return;
+ if(f.size>20*1024*1024){alert('الملف أكبر من ٢٠ ميجا، تأكد أنه ملف البيانات الصحيح');input.value='';return}
+ try{const data=JSON.parse(await f.text());
+  if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('bad root');
+  ['clients','pets','cases','vaccinations'].forEach(k=>{
+   if(data[k]!==undefined&&!Array.isArray(data[k]))throw new Error('bad '+k)});
+  pendingImport={data,fileName:f.name,plan:buildImportPlan(data)};importMessage='';
+ }catch(e){pendingImport=null;
+  alert('تعذر قراءة الملف. تأكد أنه JSON سليم بالصيغة الموضحة في صفحة الاستيراد.')}
+ input.value='';importTab()}
+function cancelImport(){pendingImport=null;importMessage='';importTab()}
+function confirmImport(){if(!canImport())return alert('الاستيراد متاح للصلاحيات الكاملة فقط (د. هايدي بوضع كامل / م. محمد)');
+ if(!pendingImport)return;
+ const plan=buildImportPlan(pendingImport.data); /* إعادة الحساب لحظة الدمج ضد أحدث بيانات */
+ try{localStorage.setItem('hpc_demo_backup',
+  JSON.stringify({at:new Date().toLocaleString('ar-EG'),db:DB}))}catch(e){}
+ applyImportPlan(plan);
+ const S=plan.stats;pendingImport=null;
+ importMessage=`تم الدمج والحفظ محليًا: ${S.clients.add} عميل جديد، ${S.pets.add} حيوان، `+
+  `${S.cases.add} حالة، ${S.vaccinations.add} تطعيم. `+
+  `تم تخطي المكرر: ${S.clients.duplicate+S.pets.duplicate+S.cases.duplicate+S.vaccinations.duplicate}.`;
+ renderAll()}
+function restoreImportBackup(){if(!canImport())return;
+ let b=null;try{b=JSON.parse(localStorage.getItem('hpc_demo_backup')||'null')}catch(e){}
+ if(!b||!b.db)return alert('لا توجد نسخة احتياطية محلية');
+ if(!confirm('استعادة البيانات لما قبل آخر استيراد؟ سيتم استبدال البيانات الحالية على هذا الجهاز.'))return;
+ DB=b.db;DB.cases=DB.cases||[];DB.vaccinations=DB.vaccinations||[];DB.settings=DB.settings||{};
+ if(!['full','view_prices'].includes(DB.settings.haidyMode))DB.settings.haidyMode='full';
+ DB.items=DB.items||[];ensureItemCodes();
+ (DB.pets||[]).forEach(p=>p.ownerHistory=p.ownerHistory||[]);
+ (DB.invoices||[]).forEach(i=>{if(i.status===undefined)i.status=i.issued===false?'draft':'issued';
+  if(i.issued===undefined)i.issued=i.status!=='draft'});
+ pendingImport=null;importMessage='تمت الاستعادة لما قبل آخر استيراد.';save();renderAll()}
+/* ===== ضبط صلاحيات د. هايدي — من حساب محمد فقط، محفوظ محليًا ويُطبق فورًا ===== */
+function permissionsTab(){const el=document.getElementById('tab-permissions');if(!el)return;
+ if(!me||me.id!=='mohamed'){el.innerHTML='';return}
+ const mode=haidyMode();
+ el.innerHTML=`<div class="card"><h2>الصلاحيات — دور حساب د. هايدي</h2>
+ <p class="mut">هذا الإعداد يضبطه حسابك (م. محمد) فقط، ويُحفظ محليًا على هذا الجهاز ويُطبق فورًا على حساب haidy عند دخولها (وعلى أي تبويب مفتوح لها على نفس الجهاز).</p>
+ <label><input type="radio" name="haidy-mode" value="full" ${mode==='full'?'checked':''}>
+ <b>صلاحيات كاملة (مثل محمد):</b> ترى سجل الحسابات من أول يوم لآخر يوم، وتضيف وتعدّل أي بيانات بما فيها ما أدخله أي دكتور (بنود فواتير صادرة، درج، كشوفات، أصحاب حالات)، واستيراد البيانات.</label><br>
+ <label><input type="radio" name="haidy-mode" value="view_prices" ${mode==='view_prices'?'checked':''}>
+ <b>عرض وتعديل أسعار فقط:</b> تعرض كل البيانات والسجل المالي كاملًا والسجل المرضي، ولا تضيف أو تعدّل أي بيانات — باستثناء قائمة الأصناف والأسعار (إضافة/تحديث/استيراد أسعار).</label><br>
+ <button class="green" onclick="setHaidyMode()">حفظ وتطبيق فورًا على حساب د. هايدي</button>
+ <p>الوضع الحالي: <b>${mode==='full'?'صلاحيات كاملة':'عرض وتعديل أسعار فقط'}</b></p>
+ <table><tr><th>الحساب</th><th>الصلاحية</th></tr>
+ <tr><td>mohamed — م. محمد النمروتي</td><td>مدير: صلاحيات كاملة + ضبط دور حساب د. هايدي</td></tr>
+ <tr><td>haidy — د. هايدي سليم</td><td>${mode==='full'?'صلاحيات كاملة مثل محمد':'عرض البيانات كاملة + تعديل قائمة الأسعار فقط'}</td></tr>
+ <tr><td>sally / menna — الدكتورات</td><td>حسابات اليوم وأمس فقط؛ لا يريان الحساب الشهري ولا الملخص الشهري؛ تعديل بنود الحساب قبل إصدار الفاتورة النهائية فقط ثم تُقفل، ولا تعديل في شهر مغلق؛ السجل المرضي والحرارة والوزن متاحة دائمًا</td></tr>
+ <tr><td>الحساب الشهري وإغلاق الشهر</td><td>محمد ود. هايدي فقط؛ الحافز والإعدادات وإغلاق/إعادة فتح الشهر للصلاحيات الكاملة (هايدي بوضع العرض ترى الملخص دون تعديل)</td></tr></table></div>`}
+function setHaidyMode(){if(!me||me.id!=='mohamed')return alert('ضبط صلاحيات د. هايدي متاح من حساب م. محمد فقط');
+ const sel=document.querySelector('input[name="haidy-mode"]:checked');
+ if(!sel)return alert('اختر وضع الصلاحيات أولًا');
+ DB.settings=DB.settings||{};DB.settings.haidyMode=sel.value;save();renderAll();
+ alert('تم الحفظ والتطبيق فورًا: حساب د. هايدي الآن «'+(sel.value==='full'?'صلاحيات كاملة':'عرض وتعديل أسعار فقط')+'».')}
+window.addEventListener('storage',e=>{if(e.key!=='hpc_demo'||!e.newValue||!me)return;
+ try{const fresh=JSON.parse(e.newValue);if(JSON.stringify(fresh)===JSON.stringify(DB))return;
+  DB=fresh;DB.settings=DB.settings||{};DB.cases=DB.cases||[];DB.vaccinations=DB.vaccinations||[];
+  document.getElementById('who').innerHTML=me.name+(isRestrictedHaidy()?' (عرض وتعديل أسعار فقط)':isFullAdmin()?' (صلاحيات كاملة)':'')+' <button onclick="location.reload()">خروج</button>';
+  buildTabs();renderAll()}catch(err){}});
+function exportExcel(){let csv='رقم الفاتورة,التاريخ,الحالة,الإجمالي,المدفوع,المتبقي,طريقة الدفع\n'+visibleInvoices().filter(isIssued).map(i=>[i.no,i.date,i.pet,i.total,i.paid,i.total-i.paid,i.method].join(',')).join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='hpc-invoices.csv';a.click()}
 </script>
 <script>

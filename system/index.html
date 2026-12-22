@@ -96,9 +96,11 @@ const todayStr=()=>localDateStr();
 const yesterdayStr=()=>{const d=new Date();d.setDate(d.getDate()-1);return localDateStr(d)};
 const today=todayStr();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* صيغة موحدة لأرقام الموبايل المصرية: +20 ثم الرقم بدون الصفر الأول */
+const fmtPhone=ph=>{let d=String(ph||'').replace(/\D/g,'');if(!d)return '';if(d.startsWith('0020'))d=d.slice(2);if(d.startsWith('20')&&d.length===12)return '+'+d;if(d.startsWith('0')&&d.length===11)return '+20'+d.slice(1);if(d.length===10&&d.startsWith('1'))return '+20'+d;return String(ph).trim()};
 let DB=JSON.parse(localStorage.getItem('hpc_demo')||'null')||{
  users:{haidy:{role:'owner',name:'د- هايدي سليم'},admin:{role:'admin',name:'admin'},sally:{role:'doctor',name:'د- سالي طارق'},menna:{role:'doctor',name:'د- منة سعيد'}},
- clients:[{code:'C-1001',name:'عميل تجريبي أ',phone:'01000000001',nid:'29000000000001'},{code:'C-1002',name:'عميلة تجريبية ب',phone:'01000000002',nid:'29000000000002'}],
+ clients:[{code:'C-1001',name:'عميل تجريبي أ',phone:'+201000000001',nid:'29000000000001'},{code:'C-1002',name:'عميلة تجريبية ب',phone:'+201000000002',nid:'29000000000002'}],
  pets:[{code:'HPC-0001',client:'C-1001',name:'بندق',species:'قط',sex:'ذكر',weight:4.2,age:'سنتان'},{code:'HPC-0002',client:'C-1001',name:'لولو',species:'كلب',sex:'أنثى',weight:9,age:'٣ سنوات'},{code:'HPC-0003',client:'C-1002',name:'سيمبا',species:'قط',sex:'ذكر',weight:3.5,age:'سنة'}],
  items:[{code:'ITM-001',name:'كشف',price:120},{code:'ITM-008',name:'متابعة (أثناء العلاج)',price:0},{code:'ITM-002',name:'تطعيم رباعي',price:520},{code:'ITM-003',name:'تطعيم ثماني',price:450},{code:'ITM-004',name:'تطعيم سعار',price:285},{code:'ITM-005',name:'تحليل دم',price:250},{code:'ITM-006',name:'جروومنج قطط',price:300},{code:'ITM-007',name:'إقامة يوم بأكل',price:80}],
  invoices:[{no:today.replaceAll('-','')+'-0930-HPC-0001-C-1001-640',date:today,time:'09:30',pet:'HPC-0001',client:'C-1001',doctor:'sally',lines:[{code:'ITM-001',name:'كشف',price:120,qty:1},{code:'ITM-002',name:'تطعيم رباعي',price:520,qty:1}],total:640,paid:640,method:'كاش',diag:'فحص دوري وتطعيم',status:'issued',issued:true,temp:38.6,weight:4.2}],
@@ -304,8 +306,8 @@ const validWhatsApp=ph=>{const d=String(ph||'').replace(/\D/g,'');
  return /^01\d{9}$/.test(d)||/^20(1\d{9})$/.test(d)||(d.length>=10&&d.length<=15)};
 const validNid=nid=>!nid||/^\d{14}$/.test(String(nid).replace(/\D/g,''));
 function ownerInfoHtml(p){const c=client(p.client);if(!c)return '<p class="neg">صاحب الحالة غير موجود</p>';
- return `<p>صاحب الحالة: <b>${esc(c.name)}</b> (${esc(c.code)}) · واتساب: <b dir="ltr">${esc(c.phone||'— غير مسجل')}</b> · الرقم القومي: ${esc(c.nid||'—')}
- ${c.phone?`<a href="https://wa.me/${String(c.phone).replace(/\D/g,'').replace(/^0/,'20')}" target="_blank"><button class="green" type="button">WhatsApp</button></a>`:''}</p>`}
+ return `<p>صاحب الحالة: <b>${esc(c.name)}</b> (${esc(c.code)}) · واتساب: <b dir="ltr">${esc(fmtPhone(c.phone)||'— غير مسجل')}</b> · الرقم القومي: ${esc(c.nid||'—')}
+ ${c.phone?`<a href="https://wa.me/${fmtPhone(c.phone)}" target="_blank"><button class="green" type="button">WhatsApp</button></a>`:''}</p>`}
 function historyHtml(petCode){const p=pet(petCode);if(!p)return '';
  const visits=DB.cases.map((c,x)=>({c,x})).filter(o=>o.c.pet===petCode)
   .sort((a,b)=>String(b.c.date+(b.c.time||'')).localeCompare(String(a.c.date+(a.c.time||''))));
@@ -355,9 +357,9 @@ function clients(){document.getElementById('tab-clients').innerHTML=`<div class=
  <p class="mut"><span class="req">*</span> اسم صاحب الحالة ورقم موبايل الواتساب إلزاميان.</p></div>`
  :'<div class="card"><p class="mut">وضع العرض فقط: يمكنك البحث وعرض بيانات أصحاب الحالات والسجل المرضي، وتعديل قائمة الأسعار من تبويب الأصناف والأسعار.</p></div>'}`;search('')}
 function search(q){q=(q||'').trim();const rows=DB.pets.filter(p=>{const c=client(p.client)||{};
- return !q||[p.code,p.name,c.name,c.phone,c.nid].join(' ').includes(q)}).map(p=>{const c=client(p.client)||{};
+ return !q||[p.code,p.name,c.name,c.phone,fmtPhone(c.phone),c.nid].join(' ').includes(q)}).map(p=>{const c=client(p.client)||{};
  return `<tr><td><b>${esc(p.code)}</b></td><td>${esc(p.name)} (${esc(p.species)}/${esc(p.sex)})${p.fixed?(p.followUp?' <span class="badge ok">ثابتة — متابعة وتطعيمات</span>':' <span class="badge draft">ثابتة — بدون متابعة</span>'):''}</td><td>${esc(p.weight)} كجم</td>
- <td>${esc(c.name||'—')}<br><span dir="ltr">${esc(c.phone||'—')}</span><br><span class="mut">قومي: ${esc(c.nid||'—')}</span></td>
+ <td>${esc(c.name||'—')}<br><span dir="ltr">${esc(fmtPhone(c.phone)||'—')}</span><br><span class="mut">قومي: ${esc(c.nid||'—')}</span></td>
  <td>${canEditData()?`<button onclick="pickPet('${p.code}')">تسجيل حالة</button>`:''}
  <button class="alt" onclick="showHistory('${p.code}')">السجل المرضي</button>
  ${canEditData()?`<button onclick="ownerEditor('${p.code}')">تعديل صاحب الحالة / نقل ملكية</button>`:''}</td></tr>`}).join('');
@@ -372,13 +374,13 @@ function ownerEditor(code){if(!canEditData())return alert('وضع العرض ف�
  ${ownerInfoHtml(p)}
  <h4>١) تعديل بيانات صاحب الحالة الحالي</h4>
  <input id="oe-name" value="${esc(c.name)}" placeholder="اسم صاحب الحالة *">
- <input id="oe-phone" value="${esc(c.phone)}" placeholder="رقم موبايل واتساب *">
+ <input id="oe-phone" value="${esc(fmtPhone(c.phone))}" placeholder="رقم موبايل واتساب *">
  <input id="oe-nid" value="${esc(c.nid)}" placeholder="الرقم القومي">
  <button onclick="saveOwnerEdit('${p.code}')">حفظ التعديل</button>
  <p class="mut">تنبيه: تعديل بيانات العميل ينعكس على كل حيواناته المسجلة بنفس كود العميل.</p>
  <h4>٢) نقل الملكية لصاحب آخر (يبقى كود الحالة وسجلها المرضي والمالي كما هو)</h4>
  <select id="tr-existing"><option value="">— اختر صاحبًا مسجلًا —</option>
- ${DB.clients.filter(x=>x.code!==p.client).map(x=>`<option value="${esc(x.code)}">${esc(x.name)} — ${esc(x.phone)} (${esc(x.code)})</option>`).join('')}</select>
+ ${DB.clients.filter(x=>x.code!==p.client).map(x=>`<option value="${esc(x.code)}">${esc(x.name)} — ${esc(fmtPhone(x.phone))} (${esc(x.code)})</option>`).join('')}</select>
  <p class="mut">أو صاحب جديد:</p>
  <input id="tr-name" placeholder="اسم صاحب الحالة الجديد *"><input id="tr-phone" placeholder="رقم موبايل واتساب *"><input id="tr-nid" placeholder="الرقم القومي">
  <input id="tr-note" placeholder="ملاحظة النقل (اختياري)" style="width:60%">
@@ -387,9 +389,9 @@ function saveOwnerEdit(code){if(!canEditData())return alert('وضع العرض �
  const p=pet(code),c=client(p.client);
  const name=val('oe-name'),phone=val('oe-phone'),nid=val('oe-nid');
  if(!name)return alert('اسم صاحب الحالة إلزامي');
- if(!validWhatsApp(phone))return alert('رقم موبايل الواتساب إلزامي ويجب أن يكون رقمًا صحيحًا (مثال: 01xxxxxxxxx)');
+ if(!validWhatsApp(phone))return alert('رقم موبايل الواتساب إلزامي ويجب أن يكون رقمًا صحيحًا (مثال: +20xxxxxxxxxx)');
  if(!validNid(nid))return alert('الرقم القومي يجب أن يكون ١٤ رقمًا أو يُترك فارغًا');
- c.name=name;c.phone=phone;c.nid=nid;save();renderAll();alert('تم حفظ بيانات صاحب الحالة')}
+ c.name=name;c.phone=fmtPhone(phone);c.nid=nid;save();renderAll();alert('تم حفظ بيانات صاحب الحالة')}
 function nextClientCode(){let n=1000+DB.clients.length+1;
  while(DB.clients.some(c=>c.code==='C-'+n))n++;return 'C-'+n}
 function transferOwner(code){if(!canEditData())return alert('وضع العرض فقط');
@@ -398,7 +400,7 @@ function transferOwner(code){if(!canEditData())return alert('وضع العرض �
   if(!name)return alert('اختر صاحبًا مسجلًا أو اكتب اسم صاحب الحالة الجديد');
   if(!validWhatsApp(phone))return alert('رقم موبايل واتساب صاحب الحالة الجديد إلزامي ويجب أن يكون صحيحًا');
   if(!validNid(nid))return alert('الرقم القومي يجب أن يكون ١٤ رقمًا أو يُترك فارغًا');
-  target=nextClientCode();DB.clients.push({code:target,name,phone,nid})}
+  target=nextClientCode();DB.clients.push({code:target,name,phone:fmtPhone(phone),nid})}
  if(target===p.client)return alert('هذا هو صاحب الحالة الحالي بالفعل');
  p.ownerHistory=p.ownerHistory||[];
  p.ownerHistory.push({fromClient:p.client,toClient:target,date:todayStr(),by:me.id,note:val('tr-note')});
@@ -407,13 +409,13 @@ function transferOwner(code){if(!canEditData())return alert('وضع العرض �
 function addClient(){if(!canEditData())return alert('وضع العرض فقط: لا يمكن إضافة عملاء');
  const name=val('nc-name'),phone=val('nc-phone'),nid=val('nc-nid');
  if(!name)return alert('اسم صاحب الحالة إلزامي');
- if(!validWhatsApp(phone))return alert('رقم موبايل الواتساب إلزامي ويجب أن يكون رقمًا صحيحًا (مثال: 01xxxxxxxxx)');
+ if(!validWhatsApp(phone))return alert('رقم موبايل الواتساب إلزامي ويجب أن يكون رقمًا صحيحًا (مثال: +20xxxxxxxxxx)');
  if(!validNid(nid))return alert('الرقم القومي يجب أن يكون ١٤ رقمًا أو يُترك فارغًا');
  if(!val('np-name'))return alert('اكتب اسم الحيوان');
  const cc=nextClientCode();
  let n=DB.pets.length+1;while(DB.pets.some(x=>x.code==='HPC-'+String(n).padStart(4,'0')))n++;
  const pc='HPC-'+String(n).padStart(4,'0');
- DB.clients.push({code:cc,name,phone,nid});
+ DB.clients.push({code:cc,name,phone:fmtPhone(phone),nid});
  DB.pets.push({code:pc,client:cc,name:val('np-name'),species:val('np-sp'),sex:val('np-sex'),weight:val('np-w')||'—',age:'—',ownerHistory:[]});
  selectedPet=pc;alert('تم الحفظ. كود الحالة للكراسة: '+pc);renderAll()}
 const val=id=>document.getElementById(id).value.trim();
@@ -622,8 +624,8 @@ function finalizeDraft(no){const i=DB.invoices.find(x=>x.no==no);
  save();renderAll();alert('تم إصدار الفاتورة النهائية:\n'+i.no)}
 function printInv(no){const i=DB.invoices.find(x=>x.no==no);if(!i||!canSeeFinanceDate(i.date))return alert('هذه الفاتورة خارج صلاحية العرض (اليوم وأمس فقط)');if(!isIssued(i))return alert('هذه مسودة لم تُصدر نهائيًا بعد');const p=pet(i.pet),c=client(i.client);
  document.getElementById('invoice').innerHTML=`<img src="logo.png"><h2>Healthy Pet's Clinic — Dr- Haidy Seleem</h2>
- <p>33 - ش. البلبيسي - نزلة كوبري الصاغة - بجوار بنزينة الغاز - حسن صالح - الزقازيق · واتساب 01111827063</p>
- <h3>فاتورة ${i.no}</h3><p>التاريخ: ${i.date} ${i.time} · الحالة: ${esc(p.name)} (${esc(i.pet)}) · صاحب الحالة: ${esc(c.name)} (${esc(i.client)}) · واتساب: ${esc(c.phone||'—')}</p>
+ <p>33 - ش. البلبيسي - نزلة كوبري الصاغة - بجوار بنزينة الغاز - حسن صالح - الزقازيق · واتساب +201111827063</p>
+ <h3>فاتورة ${i.no}</h3><p>التاريخ: ${i.date} ${i.time} · الحالة: ${esc(p.name)} (${esc(i.pet)}) · صاحب الحالة: ${esc(c.name)} (${esc(i.client)}) · واتساب: ${esc(fmtPhone(c.phone)||'—')}</p>
  <p>🌡 درجة الحرارة: ${i.temp!==''&&i.temp!=null?esc(i.temp)+' °م':'—'} · ⚖ الوزن: ${i.weight!==''&&i.weight!=null?esc(i.weight)+' كجم':'—'}${i.diag?' · التشخيص: '+esc(i.diag):''}</p>
  <table><tr><th>الكود</th><th>البند</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th></tr>${i.lines.map(l=>`<tr><td>${esc(l.code||'')}</td><td>${esc(l.name)}</td><td>${l.price}</td><td>${l.qty}</td><td>${l.price*l.qty}</td></tr>`).join('')}</table>
  <h3>الإجمالي: ${money(i.total)} · المدفوع: ${money(i.paid)} (${i.method}) · المتبقي: ${money(i.total-i.paid)}</h3>
@@ -632,7 +634,7 @@ function printInv(no){const i=DB.invoices.find(x=>x.no==no);if(!i||!canSeeFinanc
 function waInv(no){const i=DB.invoices.find(x=>x.no==no);if(!i||!canSeeFinanceDate(i.date))return alert('هذه الفاتورة خارج صلاحية العرض (اليوم وأمس فقط)');if(!isIssued(i))return alert('هذه مسودة لم تُصدر نهائيًا بعد');const c=client(i.client);
  const txt=encodeURIComponent(`فاتورة عيادة HPC رقم ${i.no}\nالإجمالي: ${i.total} ج · المدفوع: ${i.paid} ج · المتبقي: ${i.total-i.paid} ج`);
  if(!c.phone)return alert('لا يوجد رقم واتساب لهذا العميل الثابت — اطبع الفاتورة PDF وسلّمها يدويًا');
- window.open(`https://wa.me/2${String(c.phone).replace(/\D/g,'').replace(/^20/,'')}?text=${txt}`,'_blank')}
+ window.open(`https://wa.me/${fmtPhone(c.phone)}?text=${txt}`,'_blank')}
 function drawer(){const dr=visibleDrawer().slice().reverse();
  const inn=dr.filter(d=>d.amount>0).reduce((s,d)=>s+d.amount,0),out=dr.filter(d=>d.amount<0).reduce((s,d)=>s+d.amount,0);
  const t=todayStr(),todayDr=DB.drawer.filter(d=>d.date==t);
@@ -657,9 +659,9 @@ function editDrawer(x){if(!isFullAdmin())return alert('تعديل حركات ا�
  d.desc=desc.trim();d.amount=Number(amt);d.editedBy=me.id;d.editedAt=new Date().toISOString();
  save();renderAll();alert('تم تعديل حركة الدرج')}
 function follow(){const rows=DB.follow.map((f,x)=>{const p=pet(f.pet),c=p?client(p.client):{};
- return `<tr><td>${f.date} ${f.date==todayStr()?'<span class="badge">اليوم</span>':''}</td><td>${p?p.name:f.pet} (${f.pet})</td><td>${f.type}</td><td>${c.name||''} ${c.phone||''}</td>
+ return `<tr><td>${f.date} ${f.date==todayStr()?'<span class="badge">اليوم</span>':''}</td><td>${p?p.name:f.pet} (${f.pet})</td><td>${f.type}</td><td>${c.name||''} ${fmtPhone(c.phone)}</td>
  <td>${f.done?'✓ تم':canEditData()?'<button onclick="markFollow('+x+')">تم التواصل</button>':'لم يتم بعد'}
- ${canEditData()&&c.phone?`<button class="green" onclick="window.open('https://wa.me/2${c.phone}?text='+encodeURIComponent('تذكير من عيادة HPC: موعد ${f.type} لأليفكم ${p?p.name:''} اليوم. #هدفنا_راحتك_وصحة_اليفك'))">WhatsApp</button>`:''}</td></tr>`}).join('');
+ ${canEditData()&&c.phone?`<button class="green" onclick="window.open('https://wa.me/${fmtPhone(c.phone)}?text='+encodeURIComponent('تذكير من عيادة HPC: موعد ${f.type} لأليفكم ${p?p.name:''} اليوم. #هدفنا_راحتك_وصحة_اليفك'))">WhatsApp</button>`:''}</td></tr>`}).join('');
  document.getElementById('tab-follow').innerHTML=`<div class="card"><h2>متابعات وتطعيمات</h2><table><tr><th>التاريخ</th><th>الحالة</th><th>النوع</th><th>صاحب الحالة</th><th></th></tr>${rows}</table></div>`}
 function markFollow(x){if(!canEditData())return alert('وضع العرض فقط');
  if(isMonthClosed(DB.follow[x].date)&&!isFullAdmin())return alert('هذا الشهر مغلق، ولا يعدّله إلا الصلاحيات الكاملة');

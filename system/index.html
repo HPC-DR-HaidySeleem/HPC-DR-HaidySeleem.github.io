@@ -211,8 +211,9 @@ function autoCloseRecoveredCases(db){
 const isDoctor=()=>!!me&&me.role==='doctor';
 /* ===== صلاحيات د- هايدي القابلة للضبط من حساب admin فقط (محفوظة محليًا في DB.settings) =====
    full: صلاحيات كاملة مثل admin (سجل الحسابات من أول يوم لآخر يوم + إضافة وتعديل بيانات أي دكتور).
-   view_prices: عرض كافة البيانات فقط (بما فيها السجل المالي كاملًا) بدون أي تعديلات إطلاقًا.
-   الوضع الافتراضي عرض فقط، والتعديلات بيوزر admin وحده ما لم يمنحها admin كافة التعديلات. */
+   view_prices: عرض كافة البيانات (بما فيها السجل المالي كاملًا) بدون تعديلات،
+   باستثناء قائمة الأسعار: تعديلها مسموح لد- هايدي حتى في وضع العرض فقط.
+   الوضع الافتراضي عرض فقط، وباقي التعديلات بيوزر admin وحده ما لم يمنحها admin كافة التعديلات. */
 const haidyMode=()=>(DB.settings&&DB.settings.haidyMode==='view_prices')?'view_prices':'full';
 const isRestrictedHaidy=()=>!!me&&me.id==='haidy'&&haidyMode()==='view_prices';
 const isFullAdmin=()=>!!me&&(me.id==='admin'||(me.id==='haidy'&&haidyMode()==='full'));
@@ -221,7 +222,10 @@ const canEditData=()=>!!me&&!isRestrictedHaidy();
    تسجيل حالة + السجل المرضي + تعديل صاحب الحالة / نقل ملكية.
    نفسها للصلاحيات الكاملة، ود- هايدي بوضع العرض فقط لا تعدّل. */
 const canManageClients=()=>!!me&&(isDoctor()||isFullAdmin());
-const canEditPrices=()=>canEditData();
+/* صلاحيات قائمة الأسعار مرنة للجميع حاليًا (والقيود لاحقًا بقرار admin):
+   admin ود- هايدي (حتى بوضع العرض فقط) والدكتورات sally/menna —
+   إضافة عناصر وحذفها وكتابة السعر أول مرة وتعديله بعد ذلك. */
+const canEditPrices=()=>!!me&&(isFullAdmin()||isDoctor()||me.id==='haidy');
 const isIssued=i=>!!i&&i.status!=='draft'&&i.issued!==false;
 const canEditInvoice=i=>!!i&&(isFullAdmin()||(isDoctor()&&!isIssued(i)&&!isMonthClosed(i.date)));
 /* ===== الحساب الشهري وإغلاق الشهر (admin ود- هايدي فقط) =====
@@ -339,7 +343,7 @@ function login(){const u=document.getElementById('u').value.trim(),p=document.ge
  if(!u)return alert('اختار اليوزر بتاعك الأول');
  if(!DB.users[u]||DB.users[u].pass!==p)return alert('بيانات الدخول غير صحيحة');
  me={id:u,...DB.users[u]};cart=[];editingInvoiceNo=null;editingLines=null;document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');
- document.getElementById('who').innerHTML=me.name+(isRestrictedHaidy()?' (عرض فقط)':isFullAdmin()?' (صلاحيات كاملة)':'')+' <button onclick="location.reload()">خروج</button>';buildTabs();renderAll()}
+ document.getElementById('who').innerHTML=me.name+(isRestrictedHaidy()?' (عرض فقط + تعديل الأسعار)':isFullAdmin()?' (صلاحيات كاملة)':'')+' <button onclick="location.reload()">خروج</button>';buildTabs();renderAll()}
 function tabsFor(){const base=[['dash','لوحة اليوم'],['clients','العملاء والحالات'],
  ['case',isRestrictedHaidy()?'الحالات والسجل المرضي':'تسجيل حالة'],
  ['invoices','الفواتير'],['drawer','الدرج / المصاريف'],['follow','المتابعات']];
@@ -374,7 +378,7 @@ function dash(){const t=todayStr();const inv=DB.invoices.filter(i=>i.date==t&&is
  <div class="kpi">خارج الدرج<b class="neg">${money(out)}</b></div><div class="kpi">رصيد الدرج اليوم<b>${money(inn+out)}</b></div>
  <div class="kpi">متبقي على العملاء${isDoctor()?' (اليوم وأمس)':' (كل الفترة)'}<b>${money(due)}</b></div><div class="kpi">متابعات اليوم<b>${DB.follow.filter(f=>f.date==t&&!f.done).length}</b></div>
  ${isDoctor()?'':`<div class="kpi">إجمالي المبيعات — من أول يوم لآخر يوم<b>${money(allSales)}</b></div><div class="kpi">صافي الدرج — السجل كاملًا<b>${money(allNet)}</b></div>`}</div>
- ${isRestrictedHaidy()?'<p class="mut">وضع صلاحياتك الحالي: عرض كافة البيانات فقط بدون أي تعديلات (يضبطه admin من تبويب الصلاحيات).</p>':''}
+ ${isRestrictedHaidy()?'<p class="mut">وضع صلاحياتك الحالي: عرض كافة البيانات فقط بدون أي تعديلات، عدا قائمة الأسعار فتعديلها مسموح لك (يضبطه admin من تبويب الصلاحيات).</p>':''}
  <button onclick="exportExcel()">تصدير Excel</button><button class="alt" onclick="window.print()">تصدير / طباعة PDF</button></div>`}
 /* ===== صاحب الحالة: اسم + موبايل واتساب إلزامي + رقم قومي، وقابل للتعديل ونقل الملكية ===== */
 const validWhatsApp=ph=>{const f=fmtPhone(ph);return /^\+20(10|11|12|15)\d{8}$/.test(f)||(/^\+\d{10,15}$/.test(f)&&!f.startsWith('+20'))};
@@ -773,11 +777,11 @@ function markFollow(x){if(!canEditData())return alert('وضع العرض فقط'
  DB.follow[x].done=true;renderAll()}
 function itemsRows(q){q=(q||'').trim();
  return DB.items.filter(i=>!q||String(i.code).toLowerCase().includes(q.toLowerCase())||normName(i.name).includes(normName(q)))
- .map(i=>isFullAdmin()
-  ?`<tr style="cursor:pointer" title="اضغط لتعديل سعر ${esc(i.name)}" onclick="editItemPrice('${esc(i.code)}')"><td><code class="itm">${esc(i.code)}</code></td><td>${esc(i.name)}</td><td>${money(i.price)} <span class="mut">✎ اضغط للتعديل</span></td></tr>`
-  :`<tr><td><code class="itm">${esc(i.code)}</code></td><td>${esc(i.name)}</td><td>${money(i.price)}</td></tr>`).join('')
- ||'<tr><td colspan=3>لا عناصر مطابقة</td></tr>'}
-function editItemPrice(code){if(!isFullAdmin())return alert('تعديل الأسعار بالضغط المباشر متاح للصلاحيات الكاملة (admin) فقط');
+ .map(i=>canEditPrices()
+  ?`<tr><td><code class="itm">${esc(i.code)}</code></td><td>${esc(i.name)}</td><td style="cursor:pointer" title="اضغط لتعديل سعر ${esc(i.name)}" onclick="editItemPrice('${esc(i.code)}')">${money(i.price)} <span class="mut">✎ اضغط للتعديل</span></td><td><button class="red" onclick="deleteItem('${esc(i.code)}')">حذف</button></td></tr>`
+  :`<tr><td><code class="itm">${esc(i.code)}</code></td><td>${esc(i.name)}</td><td>${money(i.price)}</td><td></td></tr>`).join('')
+ ||'<tr><td colspan=4>لا عناصر مطابقة</td></tr>'}
+function editItemPrice(code){if(!canEditPrices())return alert('لا صلاحية لتعديل الأسعار');
  const item=findItemByCode(code);if(!item)return;
  const v=prompt('سعر «'+item.name+'» ('+item.code+') الحالي: '+item.price+' ج\nاكتب السعر الجديد:',item.price);
  if(v===null)return;
@@ -786,16 +790,23 @@ function editItemPrice(code){if(!isFullAdmin())return alert('تعديل الأس
  item.price=price;
  if(normName(item.name)==='كشف'){DB.settings=DB.settings||{};DB.settings.finance=Object.assign({},finSettings(),{consultPrice:price})}
  save();renderAll();alert('تم تعديل سعر «'+item.name+'» إلى '+money(price))}
+function deleteItem(code){if(!canEditPrices())return alert('لا صلاحية لحذف عناصر الأسعار');
+ const item=findItemByCode(code);if(!item)return;
+ if(normName(item.name)==='كشف'||normName(item.name)===normName('متابعة (أثناء العلاج)'))
+  return alert('عنصر «'+item.name+'» أساسي لحساب الفواتير ولا يُحذف؛ عدّل سعره بدلًا من حذفه');
+ if(!confirm('حذف عنصر «'+item.name+'» ('+item.code+') من قائمة الأسعار نهائيًا؟\nالفواتير السابقة لا تتأثر.'))return;
+ DB.items=DB.items.filter(i=>i.code!==item.code);
+ save();renderAll();alert('تم حذف عنصر «'+item.name+'» من قائمة الأسعار')}
 function filterItems(q){const el=document.getElementById('items-rows');if(el)el.innerHTML=itemsRows(q)}
 function items(){document.getElementById('tab-items').innerHTML=`<div class="card"><h2>العناصر والأسعار المرنة</h2>
  <p class="mut">لكل بند كود تلقائي (ITM-001...). ابحث أو أدخل بالكود أو الاسم هنا وفي تسجيل الحالة؛ العنصر السابق يُعبَّأ آخر سعر له قابلًا للتعديل، ولا يُضاف مرتين حتى لو اختلف الهمز أو التاء المربوطة أو المسافات.
- ${isRestrictedHaidy()?'<b>وضعك الحالي عرض فقط: القائمة للعرض دون أي تعديل.</b>':''}
- ${isFullAdmin()?'<b>اضغط على أي عنصر في القائمة مباشرة لتعديل سعره.</b>':''}</p>
+ ${isRestrictedHaidy()?'<b>وضعك الحالي عرض كافة البيانات فقط، لكن تعديل قائمة الأسعار مسموح لك.</b>':''}
+ ${canEditPrices()?'<b>اضغط على سعر أي عنصر في القائمة مباشرة لتعديله، ويمكنك إضافة عناصر جديدة أو حذف عناصر من القائمة.</b>':''}</p>
  ${canEditPrices()?`<input id="it-name" list="items-list2" placeholder="كود العنصر (ITM-001) أو اسمه — الجديد يأخذ كودًا تلقائيًا" autocomplete="off" oninput="suggestPrice('it-name','it-price')" style="width:360px">
  <datalist id="items-list2">${itemOptions()}</datalist>
  <input id="it-price" type="number" min="0" step="any" placeholder="السعر"><button onclick="addItem()">حفظ / تحديث العنصر</button><br>`:''}
  <input placeholder="بحث في القائمة بالكود أو الاسم" style="width:320px" oninput="filterItems(this.value)">
- <table><tr><th>الكود</th><th>العنصر</th><th>آخر سعر</th></tr><tbody id="items-rows">${itemsRows('')}</tbody></table>
+ <table><tr><th>الكود</th><th>العنصر</th><th>آخر سعر</th><th></th></tr><tbody id="items-rows">${itemsRows('')}</tbody></table>
  <button class="alt" onclick="exportPrices()">تصدير قائمة العناصر CSV (بالكود)</button>
  <p class="mut">الأسعار محفوظة في قاعدة السحابة وقابلة للتعديل من هنا مباشرة.</p></div>`}
 function addItem(){if(!canEditPrices())return alert('لا صلاحية لتعديل الأسعار');
@@ -914,23 +925,23 @@ function permissionsTab(){const el=document.getElementById('tab-permissions');if
  <label><input type="radio" name="haidy-mode" value="full" ${mode==='full'?'checked':''}>
  <b>كافة التعديلات — صلاحيات كاملة (مثل admin):</b> ترى سجل الحسابات من أول يوم لآخر يوم، وتضيف وتعدّل أي بيانات بما فيها ما أدخله أي دكتور (بنود فواتير صادرة، درج، كشوفات، أصحاب حالات).</label><br>
  <label><input type="radio" name="haidy-mode" value="view_prices" ${mode==='view_prices'?'checked':''}>
- <b>عرض كافة البيانات فقط بدون تعديلات:</b> تعرض كل البيانات والسجل المالي كاملًا والسجل المرضي وقائمة الأسعار، ولا تضيف أو تعدّل أي شيء إطلاقًا — التعديلات بيوزر admin فقط.</label><br>
+ <b>عرض كافة البيانات فقط بدون تعديلات (عدا الأسعار):</b> تعرض كل البيانات والسجل المالي كاملًا والسجل المرضي، ولا تضيف أو تعدّل أي شيء — التعديلات بيوزر admin فقط — باستثناء قائمة الأسعار: تعديلها مسموح لها حتى في هذا الوضع.</label><br>
  <button class="green" onclick="setHaidyMode()">حفظ وتطبيق فورًا على حساب د- هايدي</button>
  <p>الوضع الحالي: <b>${mode==='full'?'صلاحيات كاملة (كافة التعديلات)':'عرض كافة البيانات فقط بدون تعديلات'}</b></p>
  <table><tr><th>الحساب</th><th>الصلاحية</th></tr>
  <tr><td>admin</td><td>مدير: صلاحيات كاملة + ضبط دور حساب د- هايدي</td></tr>
- <tr><td>haidy — د- هايدي سليم</td><td>${mode==='full'?'صلاحيات كاملة مثل admin (كافة التعديلات)':'عرض كافة البيانات فقط بدون أي تعديلات'}</td></tr>
- <tr><td>sally / menna — الدكتورات</td><td>حسابات اليوم وأمس فقط؛ لا يريان الحساب الشهري ولا الملخص الشهري؛ تعديل بنود الحساب قبل إصدار الفاتورة النهائية فقط ثم تُقفل، ولا تعديل في شهر مغلق؛ وفي صفحة «العملاء والحالات» لهن: تسجيل حالة + السجل المرضي + تعديل صاحب الحالة / نقل ملكية؛ والسجل المرضي والحرارة والوزن متاحة دائمًا</td></tr>
+ <tr><td>haidy — د- هايدي سليم</td><td>${mode==='full'?'صلاحيات كاملة مثل admin (كافة التعديلات)':'عرض كافة البيانات فقط بدون تعديلات، عدا قائمة الأسعار: تعديلها مسموح لها'}</td></tr>
+ <tr><td>sally / menna — الدكتورات</td><td>حسابات اليوم وأمس فقط؛ لا يريان الحساب الشهري ولا الملخص الشهري؛ تعديل بنود الحساب قبل إصدار الفاتورة النهائية فقط ثم تُقفل، ولا تعديل في شهر مغلق؛ وفي صفحة «العملاء والحالات» لهن: تسجيل حالة + السجل المرضي + تعديل صاحب الحالة / نقل ملكية؛ وقائمة الأسعار مرنة لهن: إضافة عناصر وحذفها وكتابة السعر أول مرة وتعديله بعد ذلك؛ والسجل المرضي والحرارة والوزن متاحة دائمًا</td></tr>
  <tr><td>الحساب الشهري وإغلاق الشهر</td><td>admin ود- هايدي فقط؛ الحافز والإعدادات وإغلاق/إعادة فتح الشهر للصلاحيات الكاملة (هايدي بوضع العرض ترى الملخص دون تعديل)</td></tr></table></div>`}
 function setHaidyMode(){if(!me||me.id!=='admin')return alert('ضبط صلاحيات د- هايدي متاح من حساب admin فقط');
  const sel=document.querySelector('input[name="haidy-mode"]:checked');
  if(!sel)return alert('اختر وضع الصلاحيات أولًا');
  DB.settings=DB.settings||{};DB.settings.haidyMode=sel.value;DB.settings.haidyModeVersion=2;save();renderAll();
- alert('تم الحفظ والتطبيق فورًا: حساب د- هايدي الآن «'+(sel.value==='full'?'صلاحيات كاملة (كافة التعديلات)':'عرض كافة البيانات فقط بدون تعديلات')+'».')}
+ alert('تم الحفظ والتطبيق فورًا: حساب د- هايدي الآن «'+(sel.value==='full'?'صلاحيات كاملة (كافة التعديلات)':'عرض كافة البيانات فقط بدون تعديلات، عدا تعديل قائمة الأسعار')+'».')}
 window.addEventListener('storage',e=>{if(e.key!=='hpc_demo'||!e.newValue||!me)return;
  try{const fresh=JSON.parse(e.newValue);if(JSON.stringify(fresh)===JSON.stringify(DB))return;
   DB=normalizeDb(fresh);DB.settings=DB.settings||{};DB.cases=DB.cases||[];DB.vaccinations=DB.vaccinations||[];
-  document.getElementById('who').innerHTML=me.name+(isRestrictedHaidy()?' (عرض فقط)':isFullAdmin()?' (صلاحيات كاملة)':'')+' <button onclick="location.reload()">خروج</button>';
+  document.getElementById('who').innerHTML=me.name+(isRestrictedHaidy()?' (عرض فقط + تعديل الأسعار)':isFullAdmin()?' (صلاحيات كاملة)':'')+' <button onclick="location.reload()">خروج</button>';
   buildTabs();renderAll()}catch(err){}});
 function exportExcel(){let csv='رقم الفاتورة,التاريخ,الحالة,الإجمالي,المدفوع,المتبقي,طريقة الدفع\n'+visibleInvoices().filter(isIssued).map(i=>[i.no,i.date,i.pet,i.total,i.paid,i.total-i.paid,i.method].join(',')).join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='hpc-invoices.csv';a.click()}
@@ -1045,7 +1056,7 @@ window.addEventListener('online',netStatus);window.addEventListener('offline',ne
       cart=[];editingInvoiceNo=null;editingLines=null;
       document.getElementById('login').classList.add('hidden');
       document.getElementById('app').classList.remove('hidden');
-      document.getElementById('who').innerHTML=me.name+(isRestrictedHaidy()?' (عرض فقط)':isFullAdmin()?' (صلاحيات كاملة)':'')+' <button onclick="location.reload()">خروج</button>';
+      document.getElementById('who').innerHTML=me.name+(isRestrictedHaidy()?' (عرض فقط + تعديل الأسعار)':isFullAdmin()?' (صلاحيات كاملة)':'')+' <button onclick="location.reload()">خروج</button>';
       buildTabs();renderAll();status('☁ متصل بالسحابة ✓ أهلًا '+me.name)
     }catch(e){status('● تعذر الوصول للسحابة — اتأكد من النت ومن رابط الخدمة',true);
       alert('تعذر الاتصال بالسحابة. اتأكد من الإنترنت وحاول تاني.')}

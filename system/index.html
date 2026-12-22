@@ -54,7 +54,7 @@ code.itm{background:#e8f3f7;border-radius:6px;padding:2px 8px;font-weight:bold;d
 @media(min-width:821px){nav#tabs{display:flex;flex-wrap:wrap;gap:4px}}
 </style></head><body>
 <header><img src="logo.png" alt="HPC"><div><h1>Healthy Pet's Clinic — DR. Haidy Seleem</h1><small>نظام إدارة العيادة · نسخة تجريبية ببيانات وهمية</small></div>
-<div style="margin-inline-start:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span id="net">متصل</span><button id="installBtn" onclick="installApp()">⬇ تثبيت التطبيق</button><span id="who"></span></div></header>
+<div style="margin-inline-start:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span id="net">متصل</span><button onclick="hpcSetSyncUrl()" title="إعداد المزامنة">🔄 مزامنة</button><button id="installBtn" onclick="installApp()">⬇ تثبيت التطبيق</button><span id="who"></span></div></header>
 
 <div id="login" class="card"><img src="logo.png"><h2>تسجيل الدخول</h2>
 <input id="u" placeholder="اسم المستخدم" style="width:90%"><br><input id="p" type="password" placeholder="كلمة المرور" style="width:90%"><br>
@@ -946,4 +946,62 @@ function installApp(){if(!deferredInstall){alert('من قائمة المتصفح
 function netStatus(){const el=document.getElementById('net');const on=navigator.onLine;
   el.textContent=on?'● متصل':'● غير متصل — الحفظ محلي على الجهاز';el.classList.toggle('off',!on)}
 window.addEventListener('online',netStatus);window.addEventListener('offline',netStatus);netStatus();
-</script></body></html>
+</script>
+<script>
+/* ===== HPC Sync: offline-first outbox + periodic pull (Google Apps Script backend) ===== */
+(function(){
+  const qs=new URLSearchParams(location.search);
+  if(qs.get('sync'))localStorage.setItem('hpc_sync_url',qs.get('sync'));
+  const endpoint=()=>localStorage.getItem('hpc_sync_url')||'';
+  let rev=+(localStorage.getItem('hpc_sync_rev')||0);
+  let dirty=localStorage.getItem('hpc_sync_dirty')==='1';
+  let busy=false,lastHash='';
+  const device=localStorage.getItem('hpc_device')||(()=>{const d='dev-'+Math.random().toString(36).slice(2,9);localStorage.setItem('hpc_device',d);return d})();
+  function status(msg){const el=document.getElementById('net');if(el)el.textContent=msg}
+  function creds(){return me?{user:me.id,pass:DB.users[me.id].pass}:null}
+  async function call(payload){
+    const r=await fetch(endpoint(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+    return r.json();
+  }
+  window.hpcSyncNow=async function(){
+    if(!endpoint()||!me||busy||!navigator.onLine)return;
+    busy=true;
+    try{
+      if(dirty){
+        status('● جاري رفع التغييرات…');
+        const res=await call({action:'push',...creds(),device,db:DB});
+        if(res.ok){rev=res.rev;dirty=false;localStorage.setItem('hpc_sync_rev',rev);localStorage.removeItem('hpc_sync_dirty');status('● متزامن ✓')}
+        else status('● فشل الرفع — سيُعاد تلقائيًا');
+      }else{
+        const res=await call({action:'pull',...creds(),sinceRev:rev});
+        if(res.ok&&!res.unchanged&&res.db){
+          rev=res.rev;localStorage.setItem('hpc_sync_rev',rev);
+          DB=res.db;localStorage.setItem('hpc_demo',JSON.stringify(DB));
+          if(me)me={id:me.id,...DB.users[me.id]};
+          buildTabs();renderAll();status('● متزامن ✓ (بيانات جديدة)');
+        }else if(res.ok)status('● متزامن ✓');
+      }
+    }catch(e){status('● غير متصل — الحفظ محلي وسيُرفع عند عودة النت')}
+    busy=false;
+  };
+  window.hpcSetSyncUrl=function(){
+    const u=prompt('الصق رابط خدمة المزامنة (Apps Script Web App URL):',endpoint());
+    if(u!==null){localStorage.setItem('hpc_sync_url',u.trim());rev=0;localStorage.setItem('hpc_sync_rev','0');hpcSyncNow()}
+  };
+  const origSave=save;
+  // Wrap save: every local change enters the outbox and pushes when online.
+  window.save=function(){origSave();dirty=true;localStorage.setItem('hpc_sync_dirty','1');
+    if(endpoint()&&me&&navigator.onLine)setTimeout(hpcSyncNow,800)};
+  // renderAll calls save() internally; avoid marking dirty on pure renders by hash check
+  const origRender=renderAll;
+  window.renderAll=function(){const before=JSON.stringify(DB);origRender();
+    if(JSON.stringify(DB)===before&&lastHash===before){dirty=localStorage.getItem('hpc_sync_dirty')==='1'}
+    lastHash=JSON.stringify(DB)};
+  const origLogin=login;
+  window.login=function(){origLogin();if(me){status(endpoint()?'● جاري المزامنة…':'● الحفظ محلي — المزامنة غير مفعّلة بعد');hpcSyncNow()}};
+  window.addEventListener('online',()=>hpcSyncNow());
+  setInterval(()=>hpcSyncNow(),30000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)hpcSyncNow()});
+})();
+</script>
+</body></html>

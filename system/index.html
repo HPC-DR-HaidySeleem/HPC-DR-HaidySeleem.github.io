@@ -948,7 +948,10 @@ function netStatus(){const el=document.getElementById('net');const on=navigator.
 window.addEventListener('online',netStatus);window.addEventListener('offline',netStatus);netStatus();
 </script>
 <script>
-/* ===== HPC Sync: offline-first outbox + periodic pull (Google Apps Script backend) ===== */
+/* ===== HPC Sync: offline-first outbox + hourly push/pull (Google Apps Script backend) =====
+   مصدر الحقيقة الواحد: فولدر Google Drive «HPC - Payment System» (جدول قاعدة البيانات بداخله).
+   أي داتا جديدة من الكمبيوتر/الموبايل/الويبسايت تُحفظ محليًا أولًا ثم تُرفع تلقائيًا كل ساعة
+   عند وجود نت، أو فور عودة الاتصال، أو يدويًا بزر «🔄 مزامنة». الشغل أوفلاين عادي ولا يضيع. */
 (function(){
   const qs=new URLSearchParams(location.search);
   if(qs.get('sync'))localStorage.setItem('hpc_sync_url',qs.get('sync'));
@@ -956,6 +959,10 @@ window.addEventListener('online',netStatus);window.addEventListener('offline',ne
   let rev=+(localStorage.getItem('hpc_sync_rev')||0);
   let dirty=localStorage.getItem('hpc_sync_dirty')==='1';
   let busy=false,lastHash='';
+  const SYNC_INTERVAL_MS=60*60*1000; // مزامنة تلقائية كل ساعة
+  let lastSync=+(localStorage.getItem('hpc_sync_last')||0);
+  const syncDue=()=>Date.now()-lastSync>=SYNC_INTERVAL_MS;
+  function markSynced(){lastSync=Date.now();localStorage.setItem('hpc_sync_last',lastSync)}
   const device=localStorage.getItem('hpc_device')||(()=>{const d='dev-'+Math.random().toString(36).slice(2,9);localStorage.setItem('hpc_device',d);return d})();
   function status(msg){const el=document.getElementById('net');if(el)el.textContent=msg}
   function creds(){return me?{user:me.id,pass:DB.users[me.id].pass}:null}
@@ -970,7 +977,7 @@ window.addEventListener('online',netStatus);window.addEventListener('offline',ne
       if(dirty){
         status('● جاري رفع التغييرات…');
         const res=await call({action:'push',...creds(),device,db:DB});
-        if(res.ok){rev=res.rev;dirty=false;localStorage.setItem('hpc_sync_rev',rev);localStorage.removeItem('hpc_sync_dirty');status('● متزامن ✓')}
+        if(res.ok){rev=res.rev;dirty=false;localStorage.setItem('hpc_sync_rev',rev);localStorage.removeItem('hpc_sync_dirty');markSynced();status('● متزامن ✓')}
         else status('● فشل الرفع — سيُعاد تلقائيًا');
       }else{
         const res=await call({action:'pull',...creds(),sinceRev:rev});
@@ -978,30 +985,31 @@ window.addEventListener('online',netStatus);window.addEventListener('offline',ne
           rev=res.rev;localStorage.setItem('hpc_sync_rev',rev);
           DB=res.db;localStorage.setItem('hpc_demo',JSON.stringify(DB));
           if(me)me={id:me.id,...DB.users[me.id]};
-          buildTabs();renderAll();status('● متزامن ✓ (بيانات جديدة)');
-        }else if(res.ok)status('● متزامن ✓');
+          buildTabs();renderAll();markSynced();status('● متزامن ✓ (بيانات جديدة)');
+        }else if(res.ok){markSynced();status('● متزامن ✓')}
       }
     }catch(e){status('● غير متصل — الحفظ محلي وسيُرفع عند عودة النت')}
     busy=false;
   };
   window.hpcSetSyncUrl=function(){
-    const u=prompt('الصق رابط خدمة المزامنة (Apps Script Web App URL):',endpoint());
-    if(u!==null){localStorage.setItem('hpc_sync_url',u.trim());rev=0;localStorage.setItem('hpc_sync_rev','0');hpcSyncNow()}
+    // زر المزامنة اليدوي: موافق بنفس الرابط = مزامنة الآن، أو الصق رابطًا جديدًا لتغييره
+    const u=prompt('مزامنة يدوية الآن: اضغط موافق. لتغيير رابط خدمة المزامنة الصق الرابط الجديد (Apps Script Web App URL):',endpoint());
+    if(u!==null){const v=u.trim();if(v!==endpoint()){localStorage.setItem('hpc_sync_url',v);rev=0;localStorage.setItem('hpc_sync_rev','0')}hpcSyncNow()}
   };
   const origSave=save;
-  // Wrap save: every local change enters the outbox and pushes when online.
+  // Wrap save: every local change enters the outbox; it uploads on the hourly
+  // auto-sync, when connectivity returns, or via the manual sync button.
   window.save=function(){origSave();dirty=true;localStorage.setItem('hpc_sync_dirty','1');
-    if(endpoint()&&me&&navigator.onLine)setTimeout(hpcSyncNow,800)};
+    if(endpoint()&&me)status('● محفوظ على الجهاز — سيُرفع في المزامنة التلقائية (كل ساعة)')};
   // renderAll calls save() internally; avoid marking dirty on pure renders by hash check
   const origRender=renderAll;
   window.renderAll=function(){const before=JSON.stringify(DB);origRender();
     if(JSON.stringify(DB)===before&&lastHash===before){dirty=localStorage.getItem('hpc_sync_dirty')==='1'}
     lastHash=JSON.stringify(DB)};
   const origLogin=login;
-  window.login=function(){origLogin();if(me){status(endpoint()?'● جاري المزامنة…':'● الحفظ محلي — المزامنة غير مفعّلة بعد');hpcSyncNow()}};
-  window.addEventListener('online',()=>hpcSyncNow());
-  setInterval(()=>hpcSyncNow(),30000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)hpcSyncNow()});
+  window.login=function(){origLogin();if(me){if(endpoint()&&syncDue())hpcSyncNow();else status(endpoint()?'● المزامنة التلقائية كل ساعة — أو اضغط 🔄 مزامنة الآن':'● الحفظ محلي — المزامنة غير مفعّلة بعد')}};
+  window.addEventListener('online',()=>hpcSyncNow()); // رفع فوري عند عودة الاتصال
+  setInterval(()=>{if(syncDue())hpcSyncNow()},60000); // فحص كل دقيقة، والرفع/السحب نفسه كل ساعة من آخر مزامنة ناجحة
 })();
 </script>
 </body></html>

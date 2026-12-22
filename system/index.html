@@ -26,6 +26,8 @@ table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border-bottom:1p
 #invoice{display:none;background:#fff;padding:30px}#invoice img{height:90px}
 #net{font-size:13px;background:rgba(255,255,255,.14);border-radius:20px;padding:4px 12px;white-space:nowrap}
 #net.off{background:#7a1f16}
+.userpick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.userpick button{background:#fff;color:var(--navy);border:2px solid #c9dbe3;padding:14px 8px}.userpick button.on{background:var(--teal);color:#fff;border-color:var(--teal)}.userpick small{display:block;opacity:.75;margin-top:3px}
+#cloudState{border-radius:10px;padding:10px;margin:12px 0;background:#e8f3f7}#cloudState.off{background:#ffe9e7;color:var(--red)}#cloudState.ok{background:#e2f4ec;color:var(--green)}
 #installBtn{display:none;background:var(--sky)}
 .lock{background:#eef2f4;color:var(--mut);border:1px solid #c9dbe3}
 .badge.ok{background:#e2f4ec;color:var(--green)}.badge.draft{background:#fff3d6;color:#9a6a00}
@@ -53,14 +55,26 @@ code.itm{background:#e8f3f7;border-radius:6px;padding:2px 8px;font-weight:bold;d
 }
 @media(min-width:821px){nav#tabs{display:flex;flex-wrap:wrap;gap:4px}}
 </style></head><body>
-<header><img src="logo.png" alt="HPC"><div><h1>Healthy Pet's Clinic — DR. Haidy Seleem</h1><small>نظام إدارة العيادة · نسخة تجريبية ببيانات وهمية</small></div>
-<div style="margin-inline-start:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span id="net">متصل</span><button onclick="hpcSetSyncUrl()" title="إعداد المزامنة">🔄 مزامنة</button><button id="installBtn" onclick="installApp()">⬇ تثبيت التطبيق</button><span id="who"></span></div></header>
+<header><img src="logo.png" alt="HPC"><div><h1>Healthy Pet's Clinic — DR. Haidy Seleem</h1><small>نظام إدارة العيادة · أونلاين — قاعدة بيانات واحدة على Google Drive</small></div>
+<div style="margin-inline-start:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span id="net">☁ جاري التحقق من الاتصال…</span><button onclick="hpcSyncNow()" title="تحديث البيانات من السحابة الآن">🔄 تحديث</button><button id="installBtn" onclick="installApp()">⬇ تثبيت التطبيق</button><span id="who"></span></div></header>
 
 <div id="login" class="card"><img src="logo.png"><h2>تسجيل الدخول</h2>
-<input id="u" placeholder="اسم المستخدم" style="width:90%"><br><input id="p" type="password" placeholder="كلمة المرور" style="width:90%"><br>
-<button onclick="login()" style="width:90%">دخول</button>
-<p class="mut">حسابات النظام: haidy / 4444 (د. هايدي سليم — كامل) · mohamed / 4444 (م. محمد النمروتي — مدير) · sally / 4444 (د. سالي طارق) · menna / 4444 (د. منة سعيد)</p>
-<p class="mut">نفس اليوزر يشتغل على الموبايل والتابلت والكمبيوتر. لتثبيته كتطبيق: زر «تثبيت التطبيق» أعلى الصفحة، أو من قائمة المتصفح «إضافة إلى الشاشة الرئيسية». بعد أول فتح يشتغل بدون إنترنت ويحفظ محليًا على الجهاز.</p></div>
+<p class="mut">اختار اليوزر بتاعك واكتب الباسورد — النظام أونلاين، وكل البيانات من قاعدة العيادة على Google Drive.</p>
+<div class="userpick" id="userpick">
+<button type="button" data-u="mohamed" onclick="pickUser('mohamed',this)">م. محمد النمروتي<small>mohamed · صلاحيات كاملة</small></button>
+<button type="button" data-u="haidy" onclick="pickUser('haidy',this)">د. هايدي سليم<small>haidy · صلاحيات كاملة</small></button>
+<button type="button" data-u="sally" onclick="pickUser('sally',this)">د. سالي طارق<small>sally · دكتورة</small></button>
+<button type="button" data-u="menna" onclick="pickUser('menna',this)">د. منة سعيد<small>menna · دكتورة</small></button>
+</div>
+<input id="u" type="hidden" value="">
+<input id="p" type="password" inputmode="numeric" placeholder="كلمة المرور" style="width:90%" onkeydown="if(event.key==='Enter')login()"><br>
+<button id="loginBtn" onclick="login()" style="width:90%">دخول</button>
+<div id="cloudState">☁ جاري التحقق من الاتصال بالسحابة…</div>
+<details id="cloudSetup"><summary class="mut">إعداد الاتصال بالسحابة (مرة واحدة فقط على كل جهاز)</summary>
+<p class="mut">الصق رابط خدمة المزامنة اللي بينتهي بـ <span dir="ltr">/exec</span> واضغط حفظ. بعدها الدخول بيبقى باليوزر والباسورد بس.</p>
+<input id="syncUrl" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec" style="width:90%"><br>
+<button class="alt" onclick="hpcSaveSyncUrl()">حفظ رابط السحابة</button></details>
+<p class="mut">نفس اليوزر يشتغل على الموبايل والتابلت والكمبيوتر. الدكتورات يشوفوا حسابات اليوم وأمس فقط، ومحمد ود. هايدي صلاحيات كاملة.</p></div>
 
 <div id="app" class="wrap hidden">
 <nav id="tabs"></nav>
@@ -71,7 +85,6 @@ code.itm{background:#e8f3f7;border-radius:6px;padding:2px 8px;font-weight:bold;d
 <section id="tab-drawer" class="tab hidden"></section>
 <section id="tab-follow" class="tab hidden"></section>
 <section id="tab-items" class="tab hidden"></section>
-<section id="tab-import" class="tab hidden"></section>
 <section id="tab-monthly" class="tab hidden"></section>
 <section id="tab-permissions" class="tab hidden"></section>
 </div>
@@ -214,7 +227,11 @@ const itemOptions=()=>DB.items.map(i=>`<option value="${esc(i.code)}" label="${e
  DB.invoices.forEach(i=>{i.visitType=i.visitType||((i.lines||[]).some(l=>normName(l.name).startsWith('متابعه'))&&!(i.lines||[]).some(l=>normName(l.name)==='كشف')?'followup':'consult');
   i.medicalStatus=i.medicalStatus||'open'});
  save()})();
+function pickUser(u,btn){document.getElementById('u').value=u;
+ document.querySelectorAll('#userpick button').forEach(b=>b.classList.toggle('on',b===btn));
+ document.getElementById('p').focus()}
 function login(){const u=document.getElementById('u').value.trim(),p=document.getElementById('p').value;
+ if(!u)return alert('اختار اليوزر بتاعك الأول');
  if(!DB.users[u]||DB.users[u].pass!==p)return alert('بيانات الدخول غير صحيحة');
  me={id:u,...DB.users[u]};cart=[];editingInvoiceNo=null;editingLines=null;document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');
  document.getElementById('who').innerHTML=me.name+(isRestrictedHaidy()?' (عرض وتعديل أسعار فقط)':isFullAdmin()?' (صلاحيات كاملة)':'')+' <button onclick="location.reload()">خروج</button>';buildTabs();renderAll()}
@@ -223,12 +240,11 @@ function tabsFor(){const base=[['dash','لوحة اليوم'],['clients','الع
  ['invoices','الفواتير'],['drawer','الدرج / المصاريف'],['follow','المتابعات']];
  base.push(['items','الأصناف والأسعار']);
  if(canSeeMonthly())base.push(['monthly','الحساب الشهري']);
- if(isFullAdmin())base.push(['import','استيراد بيانات']);
  if(me.id==='mohamed')base.push(['permissions','الصلاحيات']);return base}
 function buildTabs(){document.getElementById('tabs').innerHTML=tabsFor().map(([k,t],i)=>`<button class="${i?'':'on'}" onclick="show('${k}',this)">${t}</button>`).join('')}
 function show(k,btn){document.querySelectorAll('.tab').forEach(x=>x.classList.add('hidden'));document.getElementById('tab-'+k).classList.remove('hidden');
  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));btn.classList.add('on');renderAll()}
-function renderAll(){dash();clients();caseTab();invoices();drawer();follow();items();monthlyTab();importTab();permissionsTab();save()}
+function renderAll(){dash();clients();caseTab();invoices();drawer();follow();items();monthlyTab();permissionsTab();save()}
 function dash(){const t=todayStr();const inv=DB.invoices.filter(i=>i.date==t&&isIssued(i)),dr=DB.drawer.filter(d=>d.date==t);
  const sales=inv.reduce((s,i)=>s+i.total,0),inn=dr.filter(d=>d.amount>0).reduce((s,d)=>s+d.amount,0),out=dr.filter(d=>d.amount<0).reduce((s,d)=>s+d.amount,0);
  const due=visibleInvoices().filter(isIssued).reduce((s,i)=>s+(i.total-i.paid),0);
@@ -615,11 +631,8 @@ function items(){document.getElementById('tab-items').innerHTML=`<div class="car
  <input id="it-price" type="number" min="0" step="any" placeholder="السعر"><button onclick="addItem()">حفظ / تحديث العنصر</button><br>
  <input placeholder="بحث في القائمة بالكود أو الاسم" style="width:320px" oninput="filterItems(this.value)">
  <table><tr><th>الكود</th><th>العنصر</th><th>آخر سعر</th></tr><tbody id="items-rows">${itemsRows('')}</tbody></table>
- <h3>استيراد قائمة أسعار العيادة لاحقًا</h3>
- <p class="mut">جاهز لاستيراد القائمة التي ستصل من كمبيوتر العيادة: CSV أو TSV أو TXT (كل سطر: العنصر,السعر أو الكود,العنصر,السعر) أو JSON. العناصر الموجودة تُحدّث أسعارها ولا تتكرر، والجديدة تأخذ كودًا تلقائيًا إن لم يكن لها كود.</p>
- <input id="price-import" type="file" accept=".csv,.tsv,.txt,.json" onchange="importPrices(this)">
  <button class="alt" onclick="exportPrices()">تصدير قائمة العناصر CSV (بالكود)</button>
- <p class="mut">الأسعار الظاهرة حاليًا أمثلة مؤقتة قابلة للتعديل وليست قائمة نهائية معتمدة.</p></div>`}
+ <p class="mut">الأسعار محفوظة في قاعدة السحابة وقابلة للتعديل من هنا مباشرة.</p></div>`}
 function addItem(){if(!canEditPrices())return alert('لا صلاحية لتعديل الأسعار');
  const q=val('it-name'),price=+val('it-price');
  if(!q)return alert('اكتب كود العنصر أو اسمه');if(!(isFinite(price)&&price>=0&&val('it-price')!==''))return alert('اكتب سعر العنصر (المتابعة أثناء العلاج 0 ج)');
@@ -627,17 +640,6 @@ function addItem(){if(!canEditPrices())return alert('لا صلاحية لتعد�
  const{item,created}=ex?upsertItem(ex.name,price,ex.code):upsertItem(q,price);
  save();renderAll();
  alert((created?'تمت إضافة العنصر بكود '+item.code+': ':'تم تحديث آخر سعر للعنصر '+item.code+': ')+item.name)}
-async function importPrices(input){if(!canEditPrices())return alert('لا صلاحية لتعديل الأسعار');
- const f=input.files&&input.files[0];if(!f)return;
- try{const text=await f.text();let rows=[];
-  if(f.name.toLowerCase().endsWith('.json')){const data=JSON.parse(text);rows=(Array.isArray(data)?data:data.items||[]).map(x=>({code:x.code||x['الكود'],name:x.name||x['العنصر']||x['الصنف'],price:x.price??x['السعر']}))}
-  else rows=text.split(/\r?\n/).map(line=>{const parts=line.split(/[,;\t]/).map(s=>s.trim());
-   return parts.length>=3?{code:parts[0],name:parts[1],price:parts[2]}:{name:parts[0],price:parts[1]}});
-  let added=0,updated=0;rows.forEach(r=>{const price=Number(String(r.price??'').replace(/[^0-9.]/g,''));
-   const isHeader=[normName('العنصر'),normName('الصنف'),normName('الكود')].includes(normName(r.name))||normName(r.code)===normName('الكود');
-   if(r.name&&price>0&&!isHeader){const res=upsertItem(r.name,price,r.code);res.created?added++:updated++}});
-  ensureItemCodes();save();renderAll();alert(`تم استيراد قائمة الأسعار: ${added} عنصر جديد (بأكواد تلقائية عند الحاجة)، و${updated} عنصر تم تحديث سعره بدون تكرار.`);
- }catch(e){alert('تعذر قراءة ملف الأسعار. تأكد أنه CSV أو TSV أو TXT أو JSON بالصيغة الموضحة.')}input.value=''}
 function exportPrices(){const csv='الكود,العنصر,السعر\n'+DB.items.map(i=>`${i.code},"${String(i.name).replaceAll('"','""')}",${i.price}`).join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='hpc-price-list.csv';a.click()}
 /* ===== تبويب الحساب الشهري: محمد ود. هايدي فقط (الدكتورات لا يريانه إطلاقًا) ===== */
@@ -738,178 +740,16 @@ function reopenMonthUi(){if(!isFullAdmin())return alert('إعادة فتح ال�
  rec.closed=false;rec.reopenedBy=me.id;rec.reopenedAt=new Date().toISOString();delete rec.snapshot;
  save();renderAll();alert('تمت إعادة فتح شهر '+ym)}
 
-/* ===== استيراد بيانات آمن (haidy / mohamed فقط) — ملف JSON محلي، معاينة قبل الدمج، بدون تكرار =====
-   الصيغة المتوقعة: {clients:[{code,name,phone,nationalId}],pets:[{code,clientCode,name,species,sex,weight}],
-   cases:[{date,petCode,clientCode,doctor,diagnosis,notes,temp,weight}],vaccinations:[{date,petCode,clientCode,type,contactStatus}]}
-   لا يُرفع أي شيء لأي خادم: القراءة والدمج والحفظ كلها محليًا على هذا الجهاز (localStorage). */
-let pendingImport=null,importMessage='';
-const canImport=()=>isFullAdmin();
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const sVal=v=>String(v??'').trim();
-const normPhone=s=>{let d=String(s||'').replace(/\D/g,'');
- if(d.startsWith('0020'))d='0'+d.slice(4);else if(d.startsWith('20')&&d.length===12)d='0'+d.slice(2);return d};
-const isEmptyField=v=>v===undefined||v===null||v===''||v==='—';
-function buildImportPlan(data){
- DB.cases=DB.cases||[];DB.vaccinations=DB.vaccinations||[];
- const st=()=>({total:0,add:0,duplicate:0,invalid:0,orphan:0});
- const stats={clients:st(),pets:st(),cases:st(),vaccinations:st()};
- const plan={clientsToAdd:[],petsToAdd:[],casesToAdd:[],vaccinationsToAdd:[],followToAdd:[],updates:[],stats};
- const fillMissing=(target,fields)=>{const f={};Object.entries(fields).forEach(([k,v])=>{
-  if(!isEmptyField(v)&&isEmptyField(target[k]))f[k]=v});if(Object.keys(f).length)plan.updates.push({target,fields:f})};
- /* العملاء: المطابقة بالكود أو الهاتف (بعد توحيد صيغته) أو الرقم القومي */
- const clientByCode=new Map(DB.clients.map(c=>[sVal(c.code),c]));
- const clientByPhone=new Map(),clientByNid=new Map();
- DB.clients.forEach(c=>{const ph=normPhone(c.phone);if(ph)clientByPhone.set(ph,c);
-  if(sVal(c.nid))clientByNid.set(sVal(c.nid),c)});
- const clientMap=new Map(); /* كود العميل في الملف ← كوده الفعلي عندنا */
- (data.clients||[]).forEach(raw=>{const S=stats.clients;S.total++;
-  const code=sVal(raw&&raw.code),name=sVal(raw&&raw.name),phone=sVal(raw&&raw.phone),
-        nid=sVal(raw&&(raw.nationalId??raw.nid));
-  if(!name||(!code&&!phone)){S.invalid++;return}
-  const ex=(code&&clientByCode.get(code))||(phone&&clientByPhone.get(normPhone(phone)))||(nid&&clientByNid.get(nid));
-  if(ex){S.duplicate++;if(code)clientMap.set(code,sVal(ex.code));
-   fillMissing(ex,{name,phone,nid});return}
-  let newCode=code;if(!newCode){let n=1000+DB.clients.length+plan.clientsToAdd.length+1;
-   while(clientByCode.has('C-'+n))n++;newCode='C-'+n}
-  const rec={code:newCode,name,phone,nid};plan.clientsToAdd.push(rec);S.add++;
-  clientByCode.set(newCode,rec);if(phone)clientByPhone.set(normPhone(phone),rec);
-  if(nid)clientByNid.set(nid,rec);if(code)clientMap.set(code,newCode)});
- /* الحيوانات: المطابقة بالكود، وربط صاحبها عبر خريطة العملاء */
- const petByCode=new Map(DB.pets.map(p=>[sVal(p.code),p]));
- const petMap=new Map();
- (data.pets||[]).forEach(raw=>{const S=stats.pets;S.total++;
-  const code=sVal(raw&&raw.code),name=sVal(raw&&raw.name),clientCode=sVal(raw&&(raw.clientCode??raw.client));
-  if(!name||!clientCode){S.invalid++;return}
-  const actualClient=clientMap.get(clientCode)||(clientByCode.has(clientCode)?clientCode:null);
-  if(!actualClient){S.orphan++;return}
-  const species=sVal(raw.species),sex=sVal(raw.sex),
-        weight=(raw.weight===''||raw.weight==null||!isFinite(Number(raw.weight)))?'':Number(raw.weight);
-  const ex=code&&petByCode.get(code);
-  if(ex){S.duplicate++;petMap.set(code,sVal(ex.code));fillMissing(ex,{species,sex,weight});return}
-  let newCode=code;if(!newCode){let n=DB.pets.length+plan.petsToAdd.length+1;
-   while(petByCode.has('HPC-'+String(n).padStart(4,'0')))n++;newCode='HPC-'+String(n).padStart(4,'0')}
-  const rec={code:newCode,client:actualClient,name,species:species||'—',sex:sex||'—',
-   weight:isEmptyField(weight)?'—':weight,age:sVal(raw.age)||'—',ownerHistory:[]};
-  plan.petsToAdd.push(rec);S.add++;petByCode.set(newCode,rec);if(code)petMap.set(code,newCode)});
- const resolvePet=petCode=>petMap.get(petCode)||(petByCode.has(petCode)?petCode:null);
- const resolveClient=(clientCode,actualPet)=>clientMap.get(clientCode)||
-  (clientByCode.has(clientCode)?clientCode:null)||sVal((petByCode.get(actualPet)||{}).client);
- /* الحالات: لا كود لها في الصيغة، فالمطابقة بمفتاح مركّب */
- const caseKey=c=>[sVal(c.date),sVal(c.pet??c.petCode),sVal(c.client??c.clientCode),
-  normName(c.doctor),normName(c.diagnosis),normName(c.notes)].join('|');
- const caseKeys=new Set(DB.cases.map(caseKey));
- (data.cases||[]).forEach(raw=>{const S=stats.cases;S.total++;
-  const date=sVal(raw&&raw.date),petCode=sVal(raw&&(raw.petCode??raw.pet)),
-        diagnosis=sVal(raw&&raw.diagnosis);
-  if(!date||!petCode||!diagnosis){S.invalid++;return}
-  const actualPet=resolvePet(petCode);if(!actualPet){S.orphan++;return}
-  const rec={date,pet:actualPet,client:resolveClient(sVal(raw.clientCode??raw.client),actualPet),
-   doctor:sVal(raw.doctor),diagnosis,notes:sVal(raw.notes),
-   temp:(raw.temp===''||raw.temp==null||!isFinite(Number(raw.temp)))?'':Number(raw.temp),
-   weight:(raw.weight===''||raw.weight==null||!isFinite(Number(raw.weight)))?'':Number(raw.weight)};
-  const k=caseKey(rec);if(caseKeys.has(k)){S.duplicate++;return}
-  caseKeys.add(k);plan.casesToAdd.push(rec);S.add++});
- /* التطعيمات: مفتاح مركّب، والقادمة منها تظهر أيضًا في المتابعات */
- const vaccKey=v=>[sVal(v.date),sVal(v.pet??v.petCode),normName(v.type)].join('|');
- const vaccKeys=new Set(DB.vaccinations.map(vaccKey));
- const followKeys=new Set(DB.follow.map(f=>[sVal(f.date),sVal(f.pet),normName(f.type)].join('|')));
- (data.vaccinations||[]).forEach(raw=>{const S=stats.vaccinations;S.total++;
-  const date=sVal(raw&&raw.date),petCode=sVal(raw&&(raw.petCode??raw.pet)),type=sVal(raw&&raw.type);
-  if(!date||!petCode||!type){S.invalid++;return}
-  const actualPet=resolvePet(petCode);if(!actualPet){S.orphan++;return}
-  const contactStatus=sVal(raw.contactStatus);
-  const rec={date,pet:actualPet,client:resolveClient(sVal(raw.clientCode??raw.client),actualPet),
-   type,contactStatus:contactStatus||'غير محدد'};
-  const k=vaccKey(rec);
-  if(vaccKeys.has(k))S.duplicate++;else{vaccKeys.add(k);plan.vaccinationsToAdd.push(rec);S.add++}
-  if(date>=todayStr()){const fk=[date,actualPet,normName(type)].join('|');
-   if(!followKeys.has(fk)){followKeys.add(fk);
-    plan.followToAdd.push({date,pet:actualPet,type,
-     done:/تم|مكتمل|done|contacted/i.test(contactStatus)})}}});
- return plan}
-function applyImportPlan(plan){
- plan.updates.forEach(u=>Object.entries(u.fields).forEach(([k,v])=>{
-  if(isEmptyField(u.target[k]))u.target[k]=v}));
- DB.clients.push(...plan.clientsToAdd);DB.pets.push(...plan.petsToAdd);
- DB.cases.push(...plan.casesToAdd);DB.vaccinations.push(...plan.vaccinationsToAdd);
- DB.follow.push(...plan.followToAdd);save()}
-function importPreviewHtml(){
- if(!pendingImport)return'';
- const{plan,fileName}=pendingImport,S=plan.stats;
- const row=(label,x)=>`<tr><td>${label}</td><td>${x.total}</td><td><b>${x.add}</b></td>
-  <td>${x.duplicate}</td><td>${x.invalid}</td><td>${x.orphan}</td></tr>`;
- return `<h3>معاينة قبل الدمج — ${esc(fileName)}</h3>
- <table><tr><th>القسم</th><th>في الملف</th><th>جديد سيُضاف</th><th>مكرر سيُتخطى</th>
- <th>غير صالح</th><th>مرجعه غير موجود</th></tr>
- ${row('العملاء',S.clients)}${row('الحيوانات',S.pets)}${row('الحالات',S.cases)}${row('التطعيمات',S.vaccinations)}
- </table>
- <p class="mut">المكرر لا يُضاف مرة ثانية (العملاء بالكود أو الهاتف أو الرقم القومي، والحيوانات بالكود،
- والحالات والتطعيمات بمفتاح مركّب من التاريخ والحيوان والنوع/التشخيص)، لكن تُستكمل منه الحقول الفارغة فقط
- دون تغيير أي بيانات موجودة. التطعيمات القادمة (${plan.followToAdd.length}) ستظهر أيضًا في تبويب المتابعات.
- قبل الدمج تُحفظ نسخة احتياطية محلية من البيانات الحالية يمكن الرجوع لها من هذه الصفحة.</p>
- <button class="green" onclick="confirmImport()">تأكيد الدمج والحفظ محليًا</button>
- <button class="alt" onclick="cancelImport()">إلغاء</button>`}
-function importTab(){const el=document.getElementById('tab-import');if(!el)return;
- if(!canImport()){el.innerHTML='';return}
- let backupAt='';try{const b=JSON.parse(localStorage.getItem('hpc_demo_backup')||'null');
-  if(b&&b.at)backupAt=b.at}catch(e){}
- el.innerHTML=`<div class="card"><h2>استيراد بيانات</h2>
- <p class="mut">اختر ملف JSON من هذا الجهاز يحتوي قاعدة العملاء والحيوانات والحالات والتطعيمات بالصيغة:
- <span dir="ltr">{clients:[{code,name,phone,nationalId}], pets:[{code,clientCode,name,species,sex,weight}],
- cases:[{date,petCode,clientCode,doctor,diagnosis,notes}],
- vaccinations:[{date,petCode,clientCode,type,contactStatus}]}</span></p>
- <p class="mut">ستظهر معاينة بالأعداد أولًا، ولن يتم الدمج إلا بعد التأكيد. الملف يُقرأ ويُحفظ محليًا على
- هذا الجهاز فقط ولا يُرفع لأي مكان. هذا القسم ظاهر للصلاحيات الكاملة فقط (د. هايدي بوضع كامل / م. محمد).</p>
- <input id="data-import" type="file" accept=".json,application/json" onchange="previewImport(this)">
- <div id="import-preview">${importPreviewHtml()}</div>
- ${importMessage?`<p><b>${esc(importMessage)}</b></p>`:''}
- ${backupAt?`<hr><p class="mut">توجد نسخة احتياطية محلية من قبل آخر استيراد (${esc(backupAt)}).</p>
- <button class="red" onclick="restoreImportBackup()">استعادة البيانات لما قبل آخر استيراد</button>`:''}
- </div>`}
-async function previewImport(input){if(!canImport())return alert('الاستيراد متاح للصلاحيات الكاملة فقط (د. هايدي بوضع كامل / م. محمد)');
- const f=input.files&&input.files[0];if(!f)return;
- if(f.size>20*1024*1024){alert('الملف أكبر من ٢٠ ميجا، تأكد أنه ملف البيانات الصحيح');input.value='';return}
- try{const data=JSON.parse(await f.text());
-  if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('bad root');
-  ['clients','pets','cases','vaccinations'].forEach(k=>{
-   if(data[k]!==undefined&&!Array.isArray(data[k]))throw new Error('bad '+k)});
-  pendingImport={data,fileName:f.name,plan:buildImportPlan(data)};importMessage='';
- }catch(e){pendingImport=null;
-  alert('تعذر قراءة الملف. تأكد أنه JSON سليم بالصيغة الموضحة في صفحة الاستيراد.')}
- input.value='';importTab()}
-function cancelImport(){pendingImport=null;importMessage='';importTab()}
-function confirmImport(){if(!canImport())return alert('الاستيراد متاح للصلاحيات الكاملة فقط (د. هايدي بوضع كامل / م. محمد)');
- if(!pendingImport)return;
- const plan=buildImportPlan(pendingImport.data); /* إعادة الحساب لحظة الدمج ضد أحدث بيانات */
- try{localStorage.setItem('hpc_demo_backup',
-  JSON.stringify({at:new Date().toLocaleString('ar-EG'),db:DB}))}catch(e){}
- applyImportPlan(plan);
- const S=plan.stats;pendingImport=null;
- importMessage=`تم الدمج والحفظ محليًا: ${S.clients.add} عميل جديد، ${S.pets.add} حيوان، `+
-  `${S.cases.add} حالة، ${S.vaccinations.add} تطعيم. `+
-  `تم تخطي المكرر: ${S.clients.duplicate+S.pets.duplicate+S.cases.duplicate+S.vaccinations.duplicate}.`;
- renderAll()}
-function restoreImportBackup(){if(!canImport())return;
- let b=null;try{b=JSON.parse(localStorage.getItem('hpc_demo_backup')||'null')}catch(e){}
- if(!b||!b.db)return alert('لا توجد نسخة احتياطية محلية');
- if(!confirm('استعادة البيانات لما قبل آخر استيراد؟ سيتم استبدال البيانات الحالية على هذا الجهاز.'))return;
- DB=b.db;DB.cases=DB.cases||[];DB.vaccinations=DB.vaccinations||[];DB.settings=DB.settings||{};
- if(!['full','view_prices'].includes(DB.settings.haidyMode))DB.settings.haidyMode='full';
- DB.items=DB.items||[];ensureItemCodes();
- (DB.pets||[]).forEach(p=>p.ownerHistory=p.ownerHistory||[]);
- (DB.invoices||[]).forEach(i=>{if(i.status===undefined)i.status=i.issued===false?'draft':'issued';
-  if(i.issued===undefined)i.issued=i.status!=='draft'});
- pendingImport=null;importMessage='تمت الاستعادة لما قبل آخر استيراد.';save();renderAll()}
-/* ===== ضبط صلاحيات د. هايدي — من حساب محمد فقط، محفوظ محليًا ويُطبق فورًا ===== */
+/* ===== ضبط صلاحيات د. هايدي — من حساب محمد فقط، محفوظ في السحابة ===== */
 function permissionsTab(){const el=document.getElementById('tab-permissions');if(!el)return;
  if(!me||me.id!=='mohamed'){el.innerHTML='';return}
  const mode=haidyMode();
  el.innerHTML=`<div class="card"><h2>الصلاحيات — دور حساب د. هايدي</h2>
- <p class="mut">هذا الإعداد يضبطه حسابك (م. محمد) فقط، ويُحفظ محليًا على هذا الجهاز ويُطبق فورًا على حساب haidy عند دخولها (وعلى أي تبويب مفتوح لها على نفس الجهاز).</p>
+ <p class="mut">هذا الإعداد يضبطه حسابك (م. محمد) فقط، ويُحفظ في قاعدة السحابة ويُطبق على حساب haidy عند دخولها من أي جهاز.</p>
  <label><input type="radio" name="haidy-mode" value="full" ${mode==='full'?'checked':''}>
- <b>صلاحيات كاملة (مثل محمد):</b> ترى سجل الحسابات من أول يوم لآخر يوم، وتضيف وتعدّل أي بيانات بما فيها ما أدخله أي دكتور (بنود فواتير صادرة، درج، كشوفات، أصحاب حالات)، واستيراد البيانات.</label><br>
+ <b>صلاحيات كاملة (مثل محمد):</b> ترى سجل الحسابات من أول يوم لآخر يوم، وتضيف وتعدّل أي بيانات بما فيها ما أدخله أي دكتور (بنود فواتير صادرة، درج، كشوفات، أصحاب حالات).</label><br>
  <label><input type="radio" name="haidy-mode" value="view_prices" ${mode==='view_prices'?'checked':''}>
- <b>عرض وتعديل أسعار فقط:</b> تعرض كل البيانات والسجل المالي كاملًا والسجل المرضي، ولا تضيف أو تعدّل أي بيانات — باستثناء قائمة الأصناف والأسعار (إضافة/تحديث/استيراد أسعار).</label><br>
+ <b>عرض وتعديل أسعار فقط:</b> تعرض كل البيانات والسجل المالي كاملًا والسجل المرضي، ولا تضيف أو تعدّل أي بيانات — باستثناء قائمة الأصناف والأسعار (إضافة/تحديث أسعار).</label><br>
  <button class="green" onclick="setHaidyMode()">حفظ وتطبيق فورًا على حساب د. هايدي</button>
  <p>الوضع الحالي: <b>${mode==='full'?'صلاحيات كاملة':'عرض وتعديل أسعار فقط'}</b></p>
  <table><tr><th>الحساب</th><th>الصلاحية</th></tr>
@@ -944,72 +784,100 @@ function installApp(){if(!deferredInstall){alert('من قائمة المتصفح
   deferredInstall.prompt();deferredInstall.userChoice.finally(()=>{deferredInstall=null;
   document.getElementById('installBtn').style.display='none'})}
 function netStatus(){const el=document.getElementById('net');const on=navigator.onLine;
-  el.textContent=on?'● متصل':'● غير متصل — الحفظ محلي على الجهاز';el.classList.toggle('off',!on)}
+  el.textContent=on?'☁ متصل بالإنترنت':'● غير متصل — النظام أونلاين فقط، وصّل النت';el.classList.toggle('off',!on)}
 window.addEventListener('online',netStatus);window.addEventListener('offline',netStatus);netStatus();
 </script>
 <script>
-/* ===== HPC Sync: offline-first outbox + hourly push/pull (Google Apps Script backend) =====
-   مصدر الحقيقة الواحد: فولدر Google Drive «HPC - Payment System» (جدول قاعدة البيانات بداخله).
-   أي داتا جديدة من الكمبيوتر/الموبايل/الويبسايت تُحفظ محليًا أولًا ثم تُرفع تلقائيًا كل ساعة
-   عند وجود نت، أو فور عودة الاتصال، أو يدويًا بزر «🔄 مزامنة». الشغل أوفلاين عادي ولا يضيع. */
+/* ===== HPC Online: النظام أونلاين فقط =====
+   مصدر الحقيقة الواحد: جدول قاعدة البيانات داخل فولدر Google Drive «HPC - Payment System»
+   عبر خدمة Apps Script. الدخول يتحقق من السحابة ويسحب أحدث بيانات بصلاحيات اليوزر،
+   وكل حفظ يُرفع فورًا (بعد ثانية ونصف من آخر تعديل)، والسحب التلقائي كل 30 ثانية.
+   لا استيراد يدوي ولا بيانات منفصلة على الأجهزة؛ الكاش المحلي للعرض السريع فقط. */
 (function(){
   const qs=new URLSearchParams(location.search);
   if(qs.get('sync'))localStorage.setItem('hpc_sync_url',qs.get('sync'));
   const endpoint=()=>localStorage.getItem('hpc_sync_url')||'';
   let rev=+(localStorage.getItem('hpc_sync_rev')||0);
-  let dirty=localStorage.getItem('hpc_sync_dirty')==='1';
-  let busy=false,lastHash='';
-  const SYNC_INTERVAL_MS=60*60*1000; // مزامنة تلقائية كل ساعة
-  let lastSync=+(localStorage.getItem('hpc_sync_last')||0);
-  const syncDue=()=>Date.now()-lastSync>=SYNC_INTERVAL_MS;
-  function markSynced(){lastSync=Date.now();localStorage.setItem('hpc_sync_last',lastSync)}
+  let dirty=false,busy=false,lastHash='',pushTimer=null,entered=false;
   const device=localStorage.getItem('hpc_device')||(()=>{const d='dev-'+Math.random().toString(36).slice(2,9);localStorage.setItem('hpc_device',d);return d})();
-  function status(msg){const el=document.getElementById('net');if(el)el.textContent=msg}
-  function creds(){return me?{user:me.id,pass:DB.users[me.id].pass}:null}
+  function status(msg,off){const el=document.getElementById('net');if(el){el.textContent=msg;el.classList.toggle('off',!!off)}
+    const cs=document.getElementById('cloudState');if(cs){cs.textContent=msg;cs.className=off?'off':'ok'}}
+  function setupHint(){
+    if(!endpoint()){status('☁ الاتصال بالسحابة لسه ما اتفعّلش على الجهاز ده — افتح «إعداد الاتصال» تحت والصق الرابط مرة واحدة',true);
+      const d=document.getElementById('cloudSetup');if(d)d.open=true}
+    else if(!navigator.onLine)status('● غير متصل بالإنترنت — النظام أونلاين فقط، وصّل النت وادخل',true);
+    else status('☁ جاهز — اختار اليوزر وادخل، والبيانات هتيجي من السحابة');
+  }
   async function call(payload){
     const r=await fetch(endpoint(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
     return r.json();
   }
+  function applyDb(db,newRev){
+    DB=db;rev=newRev;localStorage.setItem('hpc_sync_rev',rev);
+    localStorage.setItem('hpc_demo',JSON.stringify(DB));
+    if(me&&DB.users[me.id])me={id:me.id,...DB.users[me.id]};
+    lastHash=JSON.stringify(DB);
+  }
+  async function pull(force){
+    const res=await call({action:'pull',user:me.id,pass:me.pass,sinceRev:force?0:rev});
+    if(!res.ok)throw new Error(res.error||'pull');
+    if(res.db)applyDb(res.db,res.rev);
+    else{rev=res.rev;localStorage.setItem('hpc_sync_rev',rev)}
+    return res;
+  }
+  async function push(){
+    status('☁ جاري الحفظ في السحابة…');
+    const res=await call({action:'push',user:me.id,pass:me.pass,device,db:DB});
+    if(!res.ok)throw new Error(res.error||'push');
+    rev=res.rev;dirty=false;localStorage.setItem('hpc_sync_rev',rev);
+    lastHash=JSON.stringify(DB);status('☁ محفوظ في السحابة ✓');
+  }
   window.hpcSyncNow=async function(){
-    if(!endpoint()||!me||busy||!navigator.onLine)return;
+    if(!me){setupHint();return}
+    if(busy)return;
+    if(!endpoint()||!navigator.onLine){status('● مفيش اتصال بالسحابة — النظام أونلاين فقط، التعديلات مش هتتحفظ لحد ما النت يرجع',true);return}
     busy=true;
-    try{
-      if(dirty){
-        status('● جاري رفع التغييرات…');
-        const res=await call({action:'push',...creds(),device,db:DB});
-        if(res.ok){rev=res.rev;dirty=false;localStorage.setItem('hpc_sync_rev',rev);localStorage.removeItem('hpc_sync_dirty');markSynced();status('● متزامن ✓')}
-        else status('● فشل الرفع — سيُعاد تلقائيًا');
-      }else{
-        const res=await call({action:'pull',...creds(),sinceRev:rev});
-        if(res.ok&&!res.unchanged&&res.db){
-          rev=res.rev;localStorage.setItem('hpc_sync_rev',rev);
-          DB=res.db;localStorage.setItem('hpc_demo',JSON.stringify(DB));
-          if(me)me={id:me.id,...DB.users[me.id]};
-          buildTabs();renderAll();markSynced();status('● متزامن ✓ (بيانات جديدة)');
-        }else if(res.ok){markSynced();status('● متزامن ✓')}
-      }
-    }catch(e){status('● غير متصل — الحفظ محلي وسيُرفع عند عودة النت')}
+    try{ if(dirty)await push(); else{await pull(false);buildTabs();renderAll();status('☁ متصل بالسحابة ✓ أحدث بيانات')} }
+    catch(e){status('● تعذر الاتصال بالسحابة — اتأكد من النت وحاول تاني',true)}
     busy=false;
   };
-  window.hpcSetSyncUrl=function(){
-    // زر المزامنة اليدوي: موافق بنفس الرابط = مزامنة الآن، أو الصق رابطًا جديدًا لتغييره
-    const u=prompt('مزامنة يدوية الآن: اضغط موافق. لتغيير رابط خدمة المزامنة الصق الرابط الجديد (Apps Script Web App URL):',endpoint());
-    if(u!==null){const v=u.trim();if(v!==endpoint()){localStorage.setItem('hpc_sync_url',v);rev=0;localStorage.setItem('hpc_sync_rev','0')}hpcSyncNow()}
+  window.hpcSaveSyncUrl=function(){
+    const v=document.getElementById('syncUrl').value.trim();
+    if(!/^https:\/\/script\.google\.com\/.*\/exec$/.test(v))return alert('الصق رابط خدمة المزامنة الصحيح اللي بينتهي بـ /exec');
+    localStorage.setItem('hpc_sync_url',v);rev=0;localStorage.setItem('hpc_sync_rev','0');
+    status('☁ اتحفظ رابط السحابة ✓ اختار اليوزر وادخل');
+    document.getElementById('cloudSetup').open=false;
   };
   const origSave=save;
-  // Wrap save: every local change enters the outbox; it uploads on the hourly
-  // auto-sync, when connectivity returns, or via the manual sync button.
-  window.save=function(){origSave();dirty=true;localStorage.setItem('hpc_sync_dirty','1');
-    if(endpoint()&&me)status('● محفوظ على الجهاز — سيُرفع في المزامنة التلقائية (كل ساعة)')};
-  // renderAll calls save() internally; avoid marking dirty on pure renders by hash check
-  const origRender=renderAll;
-  window.renderAll=function(){const before=JSON.stringify(DB);origRender();
-    if(JSON.stringify(DB)===before&&lastHash===before){dirty=localStorage.getItem('hpc_sync_dirty')==='1'}
-    lastHash=JSON.stringify(DB)};
+  window.save=function(){origSave();
+    if(!entered||!me)return;
+    if(JSON.stringify(DB)===lastHash)return; // render بدون تغيير فعلي
+    dirty=true;status('☁ جاري الحفظ في السحابة…');
+    clearTimeout(pushTimer);pushTimer=setTimeout(()=>hpcSyncNow(),1500);
+  };
   const origLogin=login;
-  window.login=function(){origLogin();if(me){if(endpoint()&&syncDue())hpcSyncNow();else status(endpoint()?'● المزامنة التلقائية كل ساعة — أو اضغط 🔄 مزامنة الآن':'● الحفظ محلي — المزامنة غير مفعّلة بعد')}};
-  window.addEventListener('online',()=>hpcSyncNow()); // رفع فوري عند عودة الاتصال
-  setInterval(()=>{if(syncDue())hpcSyncNow()},60000); // فحص كل دقيقة، والرفع/السحب نفسه كل ساعة من آخر مزامنة ناجحة
+  window.login=async function(){
+    const u=document.getElementById('u').value.trim(),p=document.getElementById('p').value;
+    if(!u)return alert('اختار اليوزر بتاعك الأول');
+    if(!endpoint()){setupHint();return alert('الاتصال بالسحابة لسه ما اتفعّلش على الجهاز ده. الصق رابط الخدمة مرة واحدة من «إعداد الاتصال بالسحابة» تحت.')}
+    if(!navigator.onLine)return alert('النظام أونلاين فقط — وصّل الإنترنت الأول وبعدين ادخل.');
+    const btn=document.getElementById('loginBtn');btn.disabled=true;btn.textContent='جاري الدخول من السحابة…';
+    status('☁ جاري التحقق وسحب بياناتك من السحابة…');
+    try{
+      const res=await call({action:'pull',user:u,pass:p,sinceRev:0});
+      if(!res.ok){status('● اليوزر أو الباسورد غلط',true);alert('بيانات الدخول غير صحيحة');return}
+      if(res.db)applyDb(res.db,res.rev);
+      entered=true;origLogin();
+      if(me){buildTabs();renderAll();status('☁ متصل بالسحابة ✓ أهلًا '+me.name)}
+    }catch(e){status('● تعذر الوصول للسحابة — اتأكد من النت ومن رابط الخدمة',true);
+      alert('تعذر الاتصال بالسحابة. اتأكد من الإنترنت وحاول تاني.')}
+    finally{btn.disabled=false;btn.textContent='دخول'}
+  };
+  window.addEventListener('online',()=>{if(me)hpcSyncNow();else setupHint()});
+  window.addEventListener('offline',()=>status('● النت قطع — النظام أونلاين فقط، التعديلات هتتحفظ أول ما النت يرجع',true));
+  setInterval(()=>{if(me&&entered&&!dirty&&navigator.onLine)hpcSyncNow()},30000);
+  const su=document.getElementById('syncUrl');if(su&&endpoint())su.value=endpoint();
+  setupHint();
 })();
 </script>
 </body></html>

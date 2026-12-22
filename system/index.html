@@ -166,8 +166,44 @@ function normalizeDb(db){
    db.pets.push({code,client,clientCode:client,name,species:'دواجن',sex:'—',weight:'',age:'—',
     fixed:true,kind:'poultry',followUp,ownerHistory:[],
     notes:followUp?'حالة ثابتة — متابعة وتطعيمات':'حالة ثابتة عامة — بدون متابعة أو تطعيمات'})});
+ autoCloseRecoveredCases(db);
  return db}
 const isFixedPoultry=c=>!!c&&(c.fixed===true&&c.kind==='poultry');
+/* ===== إغلاق تلقائي بالتعافي: أي حالة مرضية مفتوحة مرّ 7 أيام أو أكثر على آخر كشف
+   للحيوان تُغلق فورًا «مغلقة بالتعافي». يُحسب آخر كشف على مستوى الحيوان، فتُغلق كل
+   سجلاته المفتوحة معًا، ولا يُلغى أي متابعة/تطعيم مجدول (DB.follow لا يُمس).
+   تُطبَّق عند فتح النظام وكل مزامنة (normalizeDb عند السحب، وpull عند عدم تغيّر النسخة). ===== */
+let lastAutoClosedCount=0;
+function autoCloseRecoveredCases(db){
+ lastAutoClosedCount=0;
+ if(!db||!Array.isArray(db.cases))return 0;
+ const parseDay=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(v||''));
+  return m?Date.UTC(+m[1],+m[2]-1,+m[3]):null};
+ const todayMs=parseDay(todayStr());if(todayMs==null)return 0;
+ const lastExam=new Map();
+ db.cases.forEach(c=>{const pc=c.pet||c.petCode,d=parseDay(c.date);
+  if(pc&&d!=null&&(!lastExam.has(pc)||d>lastExam.get(pc)))lastExam.set(pc,d)});
+ const due=pc=>{const last=pc?lastExam.get(pc):null;
+  return last!=null&&todayMs-last>=7*86400000};
+ let closed=0;
+ db.cases.forEach(c=>{
+  if((c.medicalStatus||'open')==='closed_recovered')return;
+  const pc=c.pet||c.petCode;
+  if(pc?!due(pc):!(parseDay(c.date)!=null&&todayMs-parseDay(c.date)>=7*86400000))return;
+  c.medicalStatus='closed_recovered';c.autoClosedAt=todayStr();
+  c.autoCloseReason='مرّ 7 أيام على آخر كشف';closed++;
+  const inv=c.invoiceNo&&(db.invoices||[]).find(i=>i.no===c.invoiceNo);
+  if(inv&&inv.medicalStatus!=='closed_recovered'){
+   inv.medicalStatus='closed_recovered';inv.autoClosedAt=todayStr()}});
+ /* فاتورة صادرة مفتوحة بلا سجل كشف مرتبط: تُغلق بنفس القاعدة */
+ (db.invoices||[]).forEach(inv=>{
+  if(inv.medicalStatus==='closed_recovered'||inv.status==='draft'||inv.issued===false)return;
+  if(db.cases.some(c=>c.invoiceNo===inv.no))return;
+  const pc=inv.pet||inv.petCode,d=parseDay(inv.date);
+  const ref=(pc&&lastExam.has(pc))?lastExam.get(pc):d;
+  if(ref!=null&&todayMs-ref>=7*86400000){
+   inv.medicalStatus='closed_recovered';inv.autoClosedAt=todayStr();closed++}});
+ lastAutoClosedCount=closed;return closed}
 
 /* ===== صلاحية الحسابات: الدكتور (sally/menna) يرى سجل المصاريف/الدرج/الفواتير المالية
    لليوم وأمس فقط بتوقيت الجهاز، ولا يرى ما قبل أمس ولا الإجماليات التاريخية.
@@ -356,7 +392,7 @@ function historyHtml(petCode){const p=pet(petCode);if(!p)return '';
   التشخيص/العلاج: ${esc(c.diagnosis||'—')}${c.notes?'<br>ملاحظات: '+esc(c.notes):''}
   ${c.client&&client(c.client)?'<br><span class="mut">صاحب الحالة وقتها: '+esc(client(c.client).name)+' ('+esc(c.client)+')</span>':''}
   ${c.invoiceNo?'<br><span class="mut">مرتبط بـ: '+esc(c.invoiceNo)+'</span>':''}
-  <br><span class="badge ${c.medicalStatus==='closed_recovered'?'ok':'draft'}">${c.visitType==='followup'?'متابعة مجانية أثناء العلاج':'كشف'} · الحالة المرضية: ${c.medicalStatus==='closed_recovered'?'مغلقة بالتعافي ✓':'مفتوحة (قيد العلاج)'}</span>
+  <br><span class="badge ${c.medicalStatus==='closed_recovered'?'ok':'draft'}">${c.visitType==='followup'?'متابعة مجانية أثناء العلاج':'كشف'} · الحالة المرضية: ${c.medicalStatus==='closed_recovered'?'مغلقة بالتعافي ✓'+(c.autoClosedAt?' (تلقائيًا '+esc(c.autoClosedAt)+' — مرّ 7 أيام على آخر كشف)':''):'مفتوحة (قيد العلاج)'}</span>
   ${isFullAdmin()?` <button onclick="editVisit(${x})">تعديل الكشف</button>`:''}
   ${canEditData()&&(!isMonthClosed(c.date)||isFullAdmin())?` <button onclick="toggleMedicalStatus(${x})">${c.medicalStatus==='closed_recovered'?'إعادة فتح الحالة المرضية':'إغلاق الحالة بالتعافي ✓'}</button>`:''}
   ${isMonthClosed(c.date)?' <span class="mut">🔒 شهر مغلق</span>':''}</div>`).join('')
@@ -367,7 +403,9 @@ function toggleMedicalStatus(x){if(!canEditData())return alert('وضع العر�
  const c=DB.cases[x];if(!c)return;
  if(isMonthClosed(c.date)&&!isFullAdmin())return alert('هذا الشهر مغلق، ولا يعدّله إلا الصلاحيات الكاملة');
  c.medicalStatus=c.medicalStatus==='closed_recovered'?'open':'closed_recovered';
- const inv=DB.invoices.find(i=>i.no===c.invoiceNo);if(inv)inv.medicalStatus=c.medicalStatus;
+ delete c.autoClosedAt;delete c.autoCloseReason;
+ const inv=DB.invoices.find(i=>i.no===c.invoiceNo);
+ if(inv){inv.medicalStatus=c.medicalStatus;delete inv.autoClosedAt}
  save();renderAll();alert(c.medicalStatus==='closed_recovered'?'تم إغلاق الحالة المرضية بالتعافي ✓':'تمت إعادة فتح الحالة المرضية')}
 function editVisit(x){if(!isFullAdmin())return alert('تعديل الكشوفات السابقة متاح للصلاحيات الكاملة فقط');
  const c=DB.cases[x];if(!c)return;
@@ -510,7 +548,7 @@ function caseTab(){if(!selectedPet||!pet(selectedPet))selectedPet=DB.pets[0]?.co
  <option value="closed_recovered">مغلقة بالتعافي ✓</option></select>
  <button type="button" onclick="addConsultLine()">+ بند كشف ${finSettings().consultPrice} ج</button>
  <button type="button" class="green" onclick="addFollowupLine()">+ بند متابعة مجانية 0 ج</button>
- <p class="mut">سعر الكشف ${finSettings().consultPrice} ج عن كل حالة. المتابعة مجانًا أثناء العلاج حتى التعافي وإغلاق الحالة المرضية (اختر «مغلقة بالتعافي» عند آخر متابعة).</p>
+ <p class="mut">سعر الكشف ${finSettings().consultPrice} ج عن كل حالة. المتابعة مجانًا أثناء العلاج حتى التعافي وإغلاق الحالة المرضية (اختر «مغلقة بالتعافي» عند آخر متابعة). وتُغلق الحالة المرضية المفتوحة تلقائيًا بالتعافي إذا مرّ 7 أيام على آخر كشف، دون إلغاء أي متابعة أو تطعيم مجدول.</p>
  <label>تطعيم / متابعة قادمة:</label><input id="case-next" type="date"><input id="case-next-type" placeholder="نوع التطعيم/الجرعة">
  <h3>بنود الحساب</h3>
  <input id="line-item" list="items-list" placeholder="اكتب كود العنصر (ITM-001) أو اسمه" autocomplete="off" oninput="suggestPrice('line-item','line-price')" style="width:320px">
@@ -941,16 +979,19 @@ window.addEventListener('online',netStatus);window.addEventListener('offline',ne
     return r.json();
   }
   function applyDb(db,newRev){
+    const beforeHash=JSON.stringify(db);
     DB=normalizeDb(db);Object.values(DB.users||{}).forEach(u=>delete u.pass);rev=newRev;localStorage.setItem('hpc_sync_rev',rev);
     localStorage.setItem('hpc_demo',JSON.stringify(DB));
     if(me&&DB.users[me.id])me={id:me.id,...DB.users[me.id],pass:me.pass};
-    lastHash=JSON.stringify(DB);
+    /* لو الإغلاق التلقائي غيّر حالات، خلي البصمة قبل التغيير عشان الحفظ يرفعها للسحابة */
+    lastHash=lastAutoClosedCount>0?beforeHash:JSON.stringify(DB);
   }
   async function pull(force){
     const res=await call({action:'pull',user:me.id,pass:me.pass,sinceRev:force?0:rev});
     if(!res.ok)throw new Error(res.error||'pull');
     if(res.db)applyDb(res.db,res.rev);
-    else{rev=res.rev;localStorage.setItem('hpc_sync_rev',rev)}
+    else{rev=res.rev;localStorage.setItem('hpc_sync_rev',rev);
+      autoCloseRecoveredCases(DB)}
     return res;
   }
   async function push(){

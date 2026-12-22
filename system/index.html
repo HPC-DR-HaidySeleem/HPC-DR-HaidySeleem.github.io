@@ -217,6 +217,10 @@ const haidyMode=()=>(DB.settings&&DB.settings.haidyMode==='view_prices')?'view_p
 const isRestrictedHaidy=()=>!!me&&me.id==='haidy'&&haidyMode()==='view_prices';
 const isFullAdmin=()=>!!me&&(me.id==='admin'||(me.id==='haidy'&&haidyMode()==='full'));
 const canEditData=()=>!!me&&!isRestrictedHaidy();
+/* صلاحيات الدكتورات (sally/menna) في صفحة «العملاء والحالات» صراحةً:
+   تسجيل حالة + السجل المرضي + تعديل صاحب الحالة / نقل ملكية.
+   نفسها للصلاحيات الكاملة، ود- هايدي بوضع العرض فقط لا تعدّل. */
+const canManageClients=()=>!!me&&(isDoctor()||isFullAdmin());
 const canEditPrices=()=>canEditData();
 const isIssued=i=>!!i&&i.status!=='draft'&&i.issued!==false;
 const canEditInvoice=i=>!!i&&(isFullAdmin()||(isDoctor()&&!isIssued(i)&&!isMonthClosed(i.date)));
@@ -432,9 +436,9 @@ function search(q){q=(q||'').trim();const rows=DB.pets.filter(p=>{const c=client
  return !q||[p.code,p.name,c.name,c.phone,fmtPhone(c.phone),c.nid].join(' ').includes(q)}).map(p=>{const c=client(p.client)||{};
  return `<tr><td><b>${esc(p.code)}</b></td><td>${esc(p.name)} (${esc(p.species)}/${esc(p.sex)})${p.fixed?(p.followUp?' <span class="badge ok">ثابتة — متابعة وتطعيمات</span>':' <span class="badge draft">ثابتة — بدون متابعة</span>'):''}</td><td>${esc(p.weight)} كجم</td>
  <td>${esc(c.name||'—')}<br><span dir="ltr">${esc(fmtPhone(c.phone)||'—')}</span><br><span class="mut">قومي: ${esc(c.nid||'—')}</span></td>
- <td>${canEditData()?`<button onclick="pickPet('${p.code}')">تسجيل حالة</button>`:''}
+ <td>${canManageClients()?`<button onclick="pickPet('${p.code}')">تسجيل حالة</button>`:''}
  <button class="alt" onclick="showHistory('${p.code}')">السجل المرضي</button>
- ${canEditData()?`<button onclick="ownerEditor('${p.code}')">تعديل صاحب الحالة / نقل ملكية</button>`:''}</td></tr>`}).join('');
+ ${canManageClients()?`<button onclick="ownerEditor('${p.code}')">تعديل صاحب الحالة / نقل ملكية</button>`:''}</td></tr>`}).join('');
  document.getElementById('res').innerHTML=`<table><tr><th>كود الحالة</th><th>الحيوان</th><th>الوزن</th><th>صاحب الحالة (واتساب / قومي)</th><th></th></tr>${rows||'<tr><td colspan=5>لا نتائج</td></tr>'}</table>`}
 let historyModalCode=null;
 function showHistory(code){historyModalCode=code;
@@ -448,7 +452,7 @@ function closeHistory(){historyModalCode=null;
 function refreshHistoryModal(){if(historyModalCode)
  document.getElementById('history-modal-body').innerHTML=historyHtml(historyModalCode)}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&historyModalCode)closeHistory()});
-function ownerEditor(code){if(!canEditData())return alert('وضع العرض فقط: لا يمكن تعديل بيانات صاحب الحالة');
+function ownerEditor(code){if(!canManageClients())return alert('وضع العرض فقط: لا يمكن تعديل بيانات صاحب الحالة');
  const fp=pet(code),fc=fp?client(fp.client):null;
  if(isFixedPoultry(fc))return alert('«'+fc.name+'» عميل ثابت في النظام ولا يُعدَّل ولا تُنقل ملكيته. '+(fc.followUp?'له متابعة وتطعيمات من تبويب المتابعات.':'بدون متابعة أو تطعيمات.'));
  const p=pet(code),c=client(p.client);editingPet=code;
@@ -467,26 +471,26 @@ function ownerEditor(code){if(!canEditData())return alert('وضع العرض ف�
  <input id="tr-name" placeholder="اسم صاحب الحالة الجديد *"><input id="tr-phone" placeholder="رقم موبايل واتساب *"><input id="tr-nid" placeholder="الرقم القومي">
  <input id="tr-note" placeholder="ملاحظة النقل (اختياري)" style="width:60%">
  <button class="alt" onclick="transferOwner('${p.code}')">تنفيذ نقل الملكية</button></div>`}
-function saveOwnerEdit(code){if(!canEditData())return alert('وضع العرض فقط');
+function saveOwnerEdit(code){if(!canManageClients())return alert('وضع العرض فقط');
  const p=pet(code),c=client(p.client);
  const name=val('oe-name'),phone=val('oe-phone'),nid=val('oe-nid');
  if(!name)return alert('اسم صاحب الحالة إلزامي');
  if(!validWhatsApp(phone))return alert('رقم موبايل الواتساب إلزامي ويجب أن يكون رقمًا صحيحًا (مثال: +20xxxxxxxxxx)');
  if(!validNid(nid))return alert('الرقم القومي يجب أن يكون ١٤ رقمًا أو يُترك فارغًا');
- c.name=name;c.phone=fmtPhone(phone);c.nid=nid;save();renderAll();alert('تم حفظ بيانات صاحب الحالة')}
+ c.name=name;c.phone=fmtPhone(phone);c.nid=nid;c.nationalId=nid;save();renderAll();alert('تم حفظ بيانات صاحب الحالة')}
 function nextClientCode(){let n=1000+DB.clients.length+1;
  while(DB.clients.some(c=>c.code==='C-'+n))n++;return 'C-'+n}
-function transferOwner(code){if(!canEditData())return alert('وضع العرض فقط');
+function transferOwner(code){if(!canManageClients())return alert('وضع العرض فقط');
  const p=pet(code);let target=val('tr-existing');
  if(!target){const name=val('tr-name'),phone=val('tr-phone'),nid=val('tr-nid');
   if(!name)return alert('اختر صاحبًا مسجلًا أو اكتب اسم صاحب الحالة الجديد');
   if(!validWhatsApp(phone))return alert('رقم موبايل واتساب صاحب الحالة الجديد إلزامي ويجب أن يكون صحيحًا');
   if(!validNid(nid))return alert('الرقم القومي يجب أن يكون ١٤ رقمًا أو يُترك فارغًا');
-  target=nextClientCode();DB.clients.push({code:target,name,phone:fmtPhone(phone),nid})}
+  target=nextClientCode();DB.clients.push({code:target,name,phone:fmtPhone(phone),nid,nationalId:nid})}
  if(target===p.client)return alert('هذا هو صاحب الحالة الحالي بالفعل');
  p.ownerHistory=p.ownerHistory||[];
  p.ownerHistory.push({fromClient:p.client,toClient:target,date:todayStr(),by:me.id,note:val('tr-note')});
- p.client=target;save();renderAll();
+ p.client=target;p.clientCode=target;save();renderAll();
  alert('تم نقل ملكية '+p.name+' ('+p.code+') إلى '+client(target).name+' مع الاحتفاظ بكود الحالة وسجلها المرضي والمالي كاملًا')}
 function addClient(){if(!canEditData())return alert('وضع العرض فقط: لا يمكن إضافة عملاء');
  const name=val('nc-name'),phone=val('nc-phone'),nid=val('nc-nid');
@@ -497,11 +501,11 @@ function addClient(){if(!canEditData())return alert('وضع العرض فقط: �
  const cc=nextClientCode();
  let n=DB.pets.length+1;while(DB.pets.some(x=>x.code==='HPC-'+String(n).padStart(4,'0')))n++;
  const pc='HPC-'+String(n).padStart(4,'0');
- DB.clients.push({code:cc,name,phone:fmtPhone(phone),nid});
- DB.pets.push({code:pc,client:cc,name:val('np-name'),species:val('np-sp'),sex:val('np-sex'),weight:val('np-w')||'—',age:'—',ownerHistory:[]});
+ DB.clients.push({code:cc,name,phone:fmtPhone(phone),nid,nationalId:nid});
+ DB.pets.push({code:pc,client:cc,clientCode:cc,name:val('np-name'),species:val('np-sp'),sex:val('np-sex'),weight:val('np-w')||'—',age:'—',ownerHistory:[]});
  selectedPet=pc;alert('تم الحفظ. كود الحالة للكراسة: '+pc);renderAll()}
 const val=id=>document.getElementById(id).value.trim();
-function pickPet(code){selectedPet=code;const btns=document.querySelectorAll('nav button');
+function pickPet(code){if(!canManageClients())return alert('وضع العرض فقط: لا يمكن تسجيل حالات');selectedPet=code;const btns=document.querySelectorAll('nav button');
  const idx=tabsFor().findIndex(t=>t[0]==='case');if(btns[idx])btns[idx].click();
  const sel=document.getElementById('case-pet');if(sel){sel.value=code;casePetChanged()}}
 function casePetChanged(){const sel=document.getElementById('case-pet');if(!sel)return;
@@ -916,7 +920,7 @@ function permissionsTab(){const el=document.getElementById('tab-permissions');if
  <table><tr><th>الحساب</th><th>الصلاحية</th></tr>
  <tr><td>admin</td><td>مدير: صلاحيات كاملة + ضبط دور حساب د- هايدي</td></tr>
  <tr><td>haidy — د- هايدي سليم</td><td>${mode==='full'?'صلاحيات كاملة مثل admin (كافة التعديلات)':'عرض كافة البيانات فقط بدون أي تعديلات'}</td></tr>
- <tr><td>sally / menna — الدكتورات</td><td>حسابات اليوم وأمس فقط؛ لا يريان الحساب الشهري ولا الملخص الشهري؛ تعديل بنود الحساب قبل إصدار الفاتورة النهائية فقط ثم تُقفل، ولا تعديل في شهر مغلق؛ السجل المرضي والحرارة والوزن متاحة دائمًا</td></tr>
+ <tr><td>sally / menna — الدكتورات</td><td>حسابات اليوم وأمس فقط؛ لا يريان الحساب الشهري ولا الملخص الشهري؛ تعديل بنود الحساب قبل إصدار الفاتورة النهائية فقط ثم تُقفل، ولا تعديل في شهر مغلق؛ وفي صفحة «العملاء والحالات» لهن: تسجيل حالة + السجل المرضي + تعديل صاحب الحالة / نقل ملكية؛ والسجل المرضي والحرارة والوزن متاحة دائمًا</td></tr>
  <tr><td>الحساب الشهري وإغلاق الشهر</td><td>admin ود- هايدي فقط؛ الحافز والإعدادات وإغلاق/إعادة فتح الشهر للصلاحيات الكاملة (هايدي بوضع العرض ترى الملخص دون تعديل)</td></tr></table></div>`}
 function setHaidyMode(){if(!me||me.id!=='admin')return alert('ضبط صلاحيات د- هايدي متاح من حساب admin فقط');
  const sel=document.querySelector('input[name="haidy-mode"]:checked');

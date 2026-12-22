@@ -95,6 +95,7 @@ const localDateStr=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).pa
 const todayStr=()=>localDateStr();
 const yesterdayStr=()=>{const d=new Date();d.setDate(d.getDate()-1);return localDateStr(d)};
 const today=todayStr();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let DB=JSON.parse(localStorage.getItem('hpc_demo')||'null')||{
  users:{haidy:{role:'owner',name:'د- هايدي سليم'},mohamed:{role:'admin',name:'م- محمد النمروطي'},sally:{role:'doctor',name:'د- سالي طارق'},menna:{role:'doctor',name:'د- منة سعيد'}},
  clients:[{code:'C-1001',name:'عميل تجريبي أ',phone:'01000000001',nid:'29000000000001'},{code:'C-1002',name:'عميلة تجريبية ب',phone:'01000000002',nid:'29000000000002'}],

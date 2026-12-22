@@ -335,7 +335,7 @@ html[lang="en"] .offer-count{flex-direction:row-reverse}
       <p>عروض جديدة تنزل أول بأول — تابعنا واغتنم العرض قبل انتهائه.</p>
     </div>
     <div class="offer-grid">
-      <div class="flip offer-flip" tabindex="0" role="button" aria-label="خصم 50% على باكيدج الرعاية الشامل" data-offer-end="2026-12-31T23:59:59+02:00">
+      <div class="flip offer-flip" tabindex="0" role="button" aria-label="خصم 50% على باكيدج الرعاية الشامل" data-offer-end="2026-12-31T22:00:00+02:00">
         <div class="flip-in">
           <div class="face front offer-front">
             <span class="offer-badge">خصم 50%</span>
@@ -703,9 +703,9 @@ document.querySelectorAll('.flip').forEach(function(c){
       if(!el) return;
       var d = new Date(target);
       if(document.documentElement.lang === 'en'){
-        el.textContent = d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) + ' — ' + d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true});
+        el.textContent = d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'}) + ' — ' + d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Africa/Cairo'});
       } else {
-        el.textContent = d.toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) + ' — ' + d.toLocaleTimeString('ar-EG-u-nu-latn',{hour:'numeric',minute:'2-digit',hour12:true});
+        el.textContent = d.toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'}) + ' — ' + d.toLocaleTimeString('ar-EG-u-nu-latn',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Africa/Cairo'});
       }
     }
     timer = setInterval(tick, 1000);

@@ -665,8 +665,17 @@ document.querySelectorAll('.flip').forEach(function(c){
     var target = new Date(end).getTime();
     if(isNaN(target)) return;
     function pad(n){ return String(n).padStart(2,'0'); }
+    var timer = null;
     function tick(){
       var diff = Math.max(0, target - Date.now());
+      if(diff <= 0){
+        ['.offer-count-lab','.offer-count','.offer-end-strip'].forEach(function(s){
+          var el = card.querySelector(s);
+          if(el) el.style.display = 'none';
+        });
+        if(timer) clearInterval(timer);
+        return;
+      }
       var vals = {hours:pad(Math.floor(diff/3600000)), minutes:pad(Math.floor(diff%3600000/60000)), seconds:pad(Math.floor(diff%60000/1000))};
       card.querySelectorAll('[data-count]').forEach(function(el){ el.textContent = vals[el.getAttribute('data-count')]; });
     }
@@ -680,7 +689,8 @@ document.querySelectorAll('.flip').forEach(function(c){
         el.textContent = d.toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) + ' — ' + d.toLocaleTimeString('ar-EG-u-nu-latn',{hour:'numeric',minute:'2-digit',hour12:true});
       }
     }
-    tick(); endText(); setInterval(tick, 1000);
+    timer = setInterval(tick, 1000);
+    tick(); endText();
     var btn = document.getElementById('langToggle');
     if(btn) btn.addEventListener('click', function(){ setTimeout(endText, 0); });
   });

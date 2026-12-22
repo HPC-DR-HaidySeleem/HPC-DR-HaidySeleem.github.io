@@ -1,7 +1,7 @@
 // HPC Clinic system — service worker (offline app shell)
 // البيانات نفسها تُحفظ محليًا في localStorage داخل الصفحة،
 // وهذا الملف مسؤول فقط عن تشغيل الواجهة بدون إنترنت بعد أول فتح.
-const CACHE = 'hpc-system-v12';
+const CACHE = 'hpc-system-v13';
 const SHELL = [
   './',
   './index.html',

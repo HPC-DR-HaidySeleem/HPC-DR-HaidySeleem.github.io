@@ -96,7 +96,7 @@ const todayStr=()=>localDateStr();
 const yesterdayStr=()=>{const d=new Date();d.setDate(d.getDate()-1);return localDateStr(d)};
 const today=todayStr();
 let DB=JSON.parse(localStorage.getItem('hpc_demo')||'null')||{
- users:{haidy:{pass:'4444',role:'owner',name:'د- هايدي سليم'},mohamed:{pass:'4444',role:'admin',name:'م- محمد النمروطي'},sally:{pass:'4444',role:'doctor',name:'د- سالي طارق'},menna:{pass:'4444',role:'doctor',name:'د- منة سعيد'}},
+ users:{haidy:{role:'owner',name:'د- هايدي سليم'},mohamed:{role:'admin',name:'م- محمد النمروطي'},sally:{role:'doctor',name:'د- سالي طارق'},menna:{role:'doctor',name:'د- منة سعيد'}},
  clients:[{code:'C-1001',name:'عميل تجريبي أ',phone:'01000000001',nid:'29000000000001'},{code:'C-1002',name:'عميلة تجريبية ب',phone:'01000000002',nid:'29000000000002'}],
  pets:[{code:'HPC-0001',client:'C-1001',name:'بندق',species:'قط',sex:'ذكر',weight:4.2,age:'سنتان'},{code:'HPC-0002',client:'C-1001',name:'لولو',species:'كلب',sex:'أنثى',weight:9,age:'٣ سنوات'},{code:'HPC-0003',client:'C-1002',name:'سيمبا',species:'قط',sex:'ذكر',weight:3.5,age:'سنة'}],
  items:[{code:'ITM-001',name:'كشف',price:120},{code:'ITM-008',name:'متابعة (أثناء العلاج)',price:0},{code:'ITM-002',name:'تطعيم رباعي',price:520},{code:'ITM-003',name:'تطعيم ثماني',price:450},{code:'ITM-004',name:'تطعيم سعار',price:285},{code:'ITM-005',name:'تحليل دم',price:250},{code:'ITM-006',name:'جروومنج قطط',price:300},{code:'ITM-007',name:'إقامة يوم بأكل',price:80}],
@@ -192,18 +192,18 @@ function upsertItem(name,price,code){name=String(name||'').trim().replace(/\s+/g
  const item={code:(code&&!findItemByCode(code))?String(code).trim().toUpperCase():nextItemCode(),name,price};
  DB.items.push(item);return{item,created:true}}
 const itemOptions=()=>DB.items.map(i=>`<option value="${esc(i.code)}" label="${esc(i.name)} — ${i.price} ج"></option><option value="${esc(i.name)}" label="${esc(i.code)} — ${i.price} ج"></option>`).join('');
-(function migrate(){DB.users=DB.users||{};DB.items=DB.items||[];DB.cases=DB.cases||[];DB.vaccinations=DB.vaccinations||[];
+(function migrate(){DB.users=DB.users||{};Object.values(DB.users).forEach(u=>delete u.pass);DB.items=DB.items||[];DB.cases=DB.cases||[];DB.vaccinations=DB.vaccinations||[];
  DB.settings=DB.settings||{};if(!['full','view_prices'].includes(DB.settings.haidyMode))DB.settings.haidyMode='full';
  DB.settings.finance=Object.assign({consultPrice:120,consultBase:110,baseSalary:2000},DB.settings.finance||{});
  DB.monthly=DB.monthly||{};
- DB.users.haidy={pass:'4444',role:'owner',name:'د- هايدي سليم'};
- DB.users.mohamed={pass:'4444',role:'admin',name:'م- محمد النمروطي'};
+ DB.users.haidy={role:'owner',name:'د- هايدي سليم'};
+ DB.users.mohamed={role:'admin',name:'م- محمد النمروطي'};
  DB.clients=DB.clients||[];DB.pets=DB.pets||[];DB.invoices=DB.invoices||[];DB.drawer=DB.drawer||[];DB.follow=DB.follow||[];
  DB.clients.forEach(c=>{c.name=c.name||'';c.phone=c.phone||'';c.nid=c.nid||''});
  DB.pets.forEach(p=>{p.ownerHistory=p.ownerHistory||[]});
  const oldSally=DB.users.doctor1,oldMenna=DB.users.doctor2;
- DB.users.sally={pass:'4444',role:'doctor',name:'د- سالي طارق'};
- DB.users.menna={pass:'4444',role:'doctor',name:'د- منة سعيد'};
+ DB.users.sally={role:'doctor',name:'د- سالي طارق'};
+ DB.users.menna={role:'doctor',name:'د- منة سعيد'};
  delete DB.users.doctor1;delete DB.users.doctor2;
  const map={doctor1:'sally',doctor2:'menna'};
  (DB.invoices||[]).forEach(i=>{if(map[i.doctor])i.doctor=map[i.doctor]});
@@ -796,7 +796,8 @@ window.addEventListener('online',netStatus);window.addEventListener('offline',ne
 (function(){
   const qs=new URLSearchParams(location.search);
   if(qs.get('sync'))localStorage.setItem('hpc_sync_url',qs.get('sync'));
-  const endpoint=()=>localStorage.getItem('hpc_sync_url')||'';
+  const DEFAULT_ENDPOINT='https://script.google.com/macros/s/AKfycbxyvGIrXtNzTNpKfYxCfqm_v-mvYNpYzGIT9dclA9n3Ovtra7n2v-tAiX96dI8aanIq/exec'; // يُملأ برابط /exec بعد النشر، فلا يحتاج أي جهاز لصق الرابط
+  const endpoint=()=>localStorage.getItem('hpc_sync_url')||DEFAULT_ENDPOINT;
   let rev=+(localStorage.getItem('hpc_sync_rev')||0);
   let dirty=false,busy=false,lastHash='',pushTimer=null,entered=false;
   const device=localStorage.getItem('hpc_device')||(()=>{const d='dev-'+Math.random().toString(36).slice(2,9);localStorage.setItem('hpc_device',d);return d})();
@@ -813,9 +814,9 @@ window.addEventListener('online',netStatus);window.addEventListener('offline',ne
     return r.json();
   }
   function applyDb(db,newRev){
-    DB=db;rev=newRev;localStorage.setItem('hpc_sync_rev',rev);
+    DB=db;Object.values(DB.users||{}).forEach(u=>delete u.pass);rev=newRev;localStorage.setItem('hpc_sync_rev',rev);
     localStorage.setItem('hpc_demo',JSON.stringify(DB));
-    if(me&&DB.users[me.id])me={id:me.id,...DB.users[me.id]};
+    if(me&&DB.users[me.id])me={id:me.id,...DB.users[me.id],pass:me.pass};
     lastHash=JSON.stringify(DB);
   }
   async function pull(force){
@@ -866,9 +867,14 @@ window.addEventListener('online',netStatus);window.addEventListener('offline',ne
     try{
       const res=await call({action:'pull',user:u,pass:p,sinceRev:0});
       if(!res.ok){status('● اليوزر أو الباسورد غلط',true);alert('بيانات الدخول غير صحيحة');return}
-      if(res.db)applyDb(res.db,res.rev);
-      entered=true;origLogin();
-      if(me){buildTabs();renderAll();status('☁ متصل بالسحابة ✓ أهلًا '+me.name)}
+      if(!res.db||!res.role)throw new Error('empty_db');
+      applyDb(res.db,res.rev);
+      entered=true;me={id:u,pass:p,role:res.role,name:res.name||u};
+      cart=[];editingInvoiceNo=null;editingLines=null;
+      document.getElementById('login').classList.add('hidden');
+      document.getElementById('app').classList.remove('hidden');
+      document.getElementById('who').innerHTML=me.name+(isRestrictedHaidy()?' (عرض وتعديل أسعار فقط)':isFullAdmin()?' (صلاحيات كاملة)':'')+' <button onclick="location.reload()">خروج</button>';
+      buildTabs();renderAll();status('☁ متصل بالسحابة ✓ أهلًا '+me.name)
     }catch(e){status('● تعذر الوصول للسحابة — اتأكد من النت ومن رابط الخدمة',true);
       alert('تعذر الاتصال بالسحابة. اتأكد من الإنترنت وحاول تاني.')}
     finally{btn.disabled=false;btn.textContent='دخول'}

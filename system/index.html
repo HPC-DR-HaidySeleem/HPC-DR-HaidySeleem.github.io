@@ -55,16 +55,16 @@ code.itm{background:#e8f3f7;border-radius:6px;padding:2px 8px;font-weight:bold;d
 }
 @media(min-width:821px){nav#tabs{display:flex;flex-wrap:wrap;gap:4px}}
 </style></head><body>
-<header><img src="logo.png" alt="HPC"><div><h1>Healthy Pet's Clinic — DR. Haidy Seleem</h1><small>نظام إدارة العيادة · أونلاين — قاعدة بيانات واحدة على Google Drive</small></div>
+<header><img src="logo.png" alt="HPC"><div><h1>Healthy Pet's Clinic — Dr- Haidy Seleem</h1><small>نظام إدارة العيادة · أونلاين — قاعدة بيانات واحدة على Google Drive</small></div>
 <div style="margin-inline-start:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span id="net">☁ جاري التحقق من الاتصال…</span><button onclick="hpcSyncNow()" title="تحديث البيانات من السحابة الآن">🔄 تحديث</button><button id="installBtn" onclick="installApp()">⬇ تثبيت التطبيق</button><span id="who"></span></div></header>
 
 <div id="login" class="card"><img src="logo.png"><h2>تسجيل الدخول</h2>
 <p class="mut">اختار اليوزر بتاعك واكتب الباسورد — النظام أونلاين، وكل البيانات من قاعدة العيادة على Google Drive.</p>
 <div class="userpick" id="userpick">
-<button type="button" data-u="mohamed" onclick="pickUser('mohamed',this)">م. محمد النمروتي<small>mohamed · صلاحيات كاملة</small></button>
-<button type="button" data-u="haidy" onclick="pickUser('haidy',this)">د. هايدي سليم<small>haidy · صلاحيات كاملة</small></button>
-<button type="button" data-u="sally" onclick="pickUser('sally',this)">د. سالي طارق<small>sally · دكتورة</small></button>
-<button type="button" data-u="menna" onclick="pickUser('menna',this)">د. منة سعيد<small>menna · دكتورة</small></button>
+<button type="button" data-u="mohamed" onclick="pickUser('mohamed',this)">م- محمد النمروطي<small>mohamed · صلاحيات كاملة</small></button>
+<button type="button" data-u="haidy" onclick="pickUser('haidy',this)">د- هايدي سليم<small>haidy · صلاحيات كاملة</small></button>
+<button type="button" data-u="sally" onclick="pickUser('sally',this)">د- سالي طارق<small>sally · دكتورة</small></button>
+<button type="button" data-u="menna" onclick="pickUser('menna',this)">د- منة سعيد<small>menna · دكتورة</small></button>
 </div>
 <input id="u" type="hidden" value="">
 <input id="p" type="password" inputmode="numeric" placeholder="كلمة المرور" style="width:90%" onkeydown="if(event.key==='Enter')login()"><br>
@@ -74,7 +74,7 @@ code.itm{background:#e8f3f7;border-radius:6px;padding:2px 8px;font-weight:bold;d
 <p class="mut">الصق رابط خدمة المزامنة اللي بينتهي بـ <span dir="ltr">/exec</span> واضغط حفظ. بعدها الدخول بيبقى باليوزر والباسورد بس.</p>
 <input id="syncUrl" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec" style="width:90%"><br>
 <button class="alt" onclick="hpcSaveSyncUrl()">حفظ رابط السحابة</button></details>
-<p class="mut">نفس اليوزر يشتغل على الموبايل والتابلت والكمبيوتر. الدكتورات يشوفوا حسابات اليوم وأمس فقط، ومحمد ود. هايدي صلاحيات كاملة.</p></div>
+<p class="mut">نفس اليوزر يشتغل على الموبايل والتابلت والكمبيوتر. الدكتورات يشوفوا حسابات اليوم وأمس فقط، ومحمد ود- هايدي صلاحيات كاملة.</p></div>
 
 <div id="app" class="wrap hidden">
 <nav id="tabs"></nav>
@@ -96,7 +96,7 @@ const todayStr=()=>localDateStr();
 const yesterdayStr=()=>{const d=new Date();d.setDate(d.getDate()-1);return localDateStr(d)};
 const today=todayStr();
 let DB=JSON.parse(localStorage.getItem('hpc_demo')||'null')||{
- users:{haidy:{pass:'4444',role:'owner',name:'د. هايدي سليم'},mohamed:{pass:'4444',role:'admin',name:'م. محمد النمروتي'},sally:{pass:'4444',role:'doctor',name:'د. سالي طارق'},menna:{pass:'4444',role:'doctor',name:'د. منة سعيد'}},
+ users:{haidy:{pass:'4444',role:'owner',name:'د- هايدي سليم'},mohamed:{pass:'4444',role:'admin',name:'م- محمد النمروطي'},sally:{pass:'4444',role:'doctor',name:'د- سالي طارق'},menna:{pass:'4444',role:'doctor',name:'د- منة سعيد'}},
  clients:[{code:'C-1001',name:'عميل تجريبي أ',phone:'01000000001',nid:'29000000000001'},{code:'C-1002',name:'عميلة تجريبية ب',phone:'01000000002',nid:'29000000000002'}],
  pets:[{code:'HPC-0001',client:'C-1001',name:'بندق',species:'قط',sex:'ذكر',weight:4.2,age:'سنتان'},{code:'HPC-0002',client:'C-1001',name:'لولو',species:'كلب',sex:'أنثى',weight:9,age:'٣ سنوات'},{code:'HPC-0003',client:'C-1002',name:'سيمبا',species:'قط',sex:'ذكر',weight:3.5,age:'سنة'}],
  items:[{code:'ITM-001',name:'كشف',price:120},{code:'ITM-008',name:'متابعة (أثناء العلاج)',price:0},{code:'ITM-002',name:'تطعيم رباعي',price:520},{code:'ITM-003',name:'تطعيم ثماني',price:450},{code:'ITM-004',name:'تطعيم سعار',price:285},{code:'ITM-005',name:'تحليل دم',price:250},{code:'ITM-006',name:'جروومنج قطط',price:300},{code:'ITM-007',name:'إقامة يوم بأكل',price:80}],
@@ -107,9 +107,9 @@ let DB=JSON.parse(localStorage.getItem('hpc_demo')||'null')||{
 let me=null,cart=[],selectedPet=null,editingInvoiceNo=null,editingLines=null,editingPet=null;
 /* ===== صلاحية الحسابات: الدكتور (sally/menna) يرى سجل المصاريف/الدرج/الفواتير المالية
    لليوم وأمس فقط بتوقيت الجهاز، ولا يرى ما قبل أمس ولا الإجماليات التاريخية.
-   د. هايدي (owner) ومحمد (admin) يريان السجل كاملًا. لا يؤثر هذا على الحالات/العملاء/المتابعات. ===== */
+   د- هايدي (owner) ومحمد (admin) يريان السجل كاملًا. لا يؤثر هذا على الحالات/العملاء/المتابعات. ===== */
 const isDoctor=()=>!!me&&me.role==='doctor';
-/* ===== صلاحيات د. هايدي القابلة للضبط من حساب محمد فقط (محفوظة محليًا في DB.settings) =====
+/* ===== صلاحيات د- هايدي القابلة للضبط من حساب محمد فقط (محفوظة محليًا في DB.settings) =====
    full: صلاحيات كاملة مثل محمد (سجل الحسابات من أول يوم لآخر يوم + إضافة وتعديل بيانات أي دكتور).
    view_prices: عرض البيانات فقط (بما فيها السجل المالي كاملًا) + تعديل قائمة الأسعار فقط. */
 const haidyMode=()=>(DB.settings&&DB.settings.haidyMode==='view_prices')?'view_prices':'full';
@@ -119,14 +119,14 @@ const canEditData=()=>!!me&&!isRestrictedHaidy();
 const canEditPrices=()=>!!me;
 const isIssued=i=>!!i&&i.status!=='draft'&&i.issued!==false;
 const canEditInvoice=i=>!!i&&(isFullAdmin()||(isDoctor()&&!isIssued(i)&&!isMonthClosed(i.date)));
-/* ===== الحساب الشهري وإغلاق الشهر (محمد ود. هايدي فقط) =====
+/* ===== الحساب الشهري وإغلاق الشهر (محمد ود- هايدي فقط) =====
    افتراضات موثقة قابلة للتعديل من إعدادات الحساب الشهري (صلاحيات كاملة فقط):
    - سعر الكشف الافتراضي 120 ج، والمتابعة أثناء العلاج 0 ج حتى التعافي وإغلاق الحالة المرضية.
    - أساس الكشف 110 ج × عدد الكشوفات يبقى للعيادة؛ الزيادة فوق 110 في كل كشف على حدة
      (max(0, سعر الكشف − 110) × الكمية، دون مقاصة كشف مخفّض دون 110) تُقسّم بالتساوي
-     على د. سالي ود. منة أيًّا كان من أجرى الكشف.
+     على د- سالي ود- منة أيًّا كان من أجرى الكشف.
    - راتب أساسي 2000 ج لكل طبيبة + نصيبها من الزيادة + حافز إثابة شهري لكل طبيبة على حدة
-     يحدده محمد ود. هايدي (بوضع الصلاحيات الكاملة)؛ ويُخصم إجمالي مستحقات الطبيبتين مرة
+     يحدده محمد ود- هايدي (بوضع الصلاحيات الكاملة)؛ ويُخصم إجمالي مستحقات الطبيبتين مرة
      واحدة من صافي الشهر هنا، فلا تُسجَّل الرواتب حركةَ درج منفصلة وإلا احتُسبت مرتين.
    - الوارد = حركات الدرج الموجبة في الشهر، والمنصرف = حركات الدرج السالبة (قيمة مطلقة)،
      وصافي الربح = الوارد − المنصرف − مستحقات الطبيبتين (أساسي+نسبة+حافز). */
@@ -196,14 +196,14 @@ const itemOptions=()=>DB.items.map(i=>`<option value="${esc(i.code)}" label="${e
  DB.settings=DB.settings||{};if(!['full','view_prices'].includes(DB.settings.haidyMode))DB.settings.haidyMode='full';
  DB.settings.finance=Object.assign({consultPrice:120,consultBase:110,baseSalary:2000},DB.settings.finance||{});
  DB.monthly=DB.monthly||{};
- DB.users.haidy={pass:'4444',role:'owner',name:'د. هايدي سليم'};
- DB.users.mohamed={pass:'4444',role:'admin',name:'م. محمد النمروتي'};
+ DB.users.haidy={pass:'4444',role:'owner',name:'د- هايدي سليم'};
+ DB.users.mohamed={pass:'4444',role:'admin',name:'م- محمد النمروطي'};
  DB.clients=DB.clients||[];DB.pets=DB.pets||[];DB.invoices=DB.invoices||[];DB.drawer=DB.drawer||[];DB.follow=DB.follow||[];
  DB.clients.forEach(c=>{c.name=c.name||'';c.phone=c.phone||'';c.nid=c.nid||''});
  DB.pets.forEach(p=>{p.ownerHistory=p.ownerHistory||[]});
  const oldSally=DB.users.doctor1,oldMenna=DB.users.doctor2;
- DB.users.sally={pass:'4444',role:'doctor',name:'د. سالي طارق'};
- DB.users.menna={pass:'4444',role:'doctor',name:'د. منة سعيد'};
+ DB.users.sally={pass:'4444',role:'doctor',name:'د- سالي طارق'};
+ DB.users.menna={pass:'4444',role:'doctor',name:'د- منة سعيد'};
  delete DB.users.doctor1;delete DB.users.doctor2;
  const map={doctor1:'sally',doctor2:'menna'};
  (DB.invoices||[]).forEach(i=>{if(map[i.doctor])i.doctor=map[i.doctor]});
@@ -255,7 +255,7 @@ function dash(){const t=todayStr();const inv=DB.invoices.filter(i=>i.date==t&&is
  <div class="kpi">خارج الدرج<b class="neg">${money(out)}</b></div><div class="kpi">رصيد الدرج اليوم<b>${money(inn+out)}</b></div>
  <div class="kpi">متبقي على العملاء${isDoctor()?' (اليوم وأمس)':' (كل الفترة)'}<b>${money(due)}</b></div><div class="kpi">متابعات اليوم<b>${DB.follow.filter(f=>f.date==t&&!f.done).length}</b></div>
  ${isDoctor()?'':`<div class="kpi">إجمالي المبيعات — من أول يوم لآخر يوم<b>${money(allSales)}</b></div><div class="kpi">صافي الدرج — السجل كاملًا<b>${money(allNet)}</b></div>`}</div>
- ${isRestrictedHaidy()?'<p class="mut">وضع صلاحياتك الحالي: عرض البيانات كاملة وتعديل قائمة الأسعار فقط (يضبطه م. محمد من تبويب الصلاحيات).</p>':''}
+ ${isRestrictedHaidy()?'<p class="mut">وضع صلاحياتك الحالي: عرض البيانات كاملة وتعديل قائمة الأسعار فقط (يضبطه م- محمد من تبويب الصلاحيات).</p>':''}
  <button onclick="exportExcel()">تصدير Excel</button><button class="alt" onclick="window.print()">تصدير / طباعة PDF</button></div>`}
 /* ===== صاحب الحالة: اسم + موبايل واتساب إلزامي + رقم قومي، وقابل للتعديل ونقل الملكية ===== */
 const validWhatsApp=ph=>{const d=String(ph||'').replace(/\D/g,'');
@@ -486,7 +486,7 @@ function issue(){const inv=collectCaseInvoice('issued');if(!inv)return;
 function saveDraft(){const inv=collectCaseInvoice('draft');if(!inv)return;
  alert('تم حفظ المسودة:\n'+inv.no+'\nيمكنك تعديل بنودها من تبويب الفواتير ثم إصدارها نهائيًا. لم تُسجَّل في الدرج بعد.')}
 function invoices(){document.getElementById('tab-invoices').innerHTML=`<div class="card"><h2>سجل الفواتير${isDoctor()?'':' — من أول يوم لآخر يوم'}</h2>${financeScopeNote()}
- <p class="mut">المسودة قابلة لتعديل البنود من الدكتور؛ بعد إصدار الفاتورة النهائية تُقفل البنود عن الدكتور ولا يعدّلها إلا الصلاحيات الكاملة (د. هايدي بوضع كامل / م. محمد).</p>
+ <p class="mut">المسودة قابلة لتعديل البنود من الدكتور؛ بعد إصدار الفاتورة النهائية تُقفل البنود عن الدكتور ولا يعدّلها إلا الصلاحيات الكاملة (د- هايدي بوضع كامل / م- محمد).</p>
  <input placeholder="بحث برقم الفاتورة أو الحالة أو صاحبها" style="width:60%" oninput="invSearch(this.value)">
  <div id="inv-editor"></div><div id="invres"></div></div>`;invSearch('');
  if(editingInvoiceNo)renderInvoiceEditor()}
@@ -576,7 +576,7 @@ function finalizeDraft(no){const i=DB.invoices.find(x=>x.no==no);
  if(editingInvoiceNo===oldNo){editingInvoiceNo=null;editingLines=null}
  save();renderAll();alert('تم إصدار الفاتورة النهائية:\n'+i.no)}
 function printInv(no){const i=DB.invoices.find(x=>x.no==no);if(!i||!canSeeFinanceDate(i.date))return alert('هذه الفاتورة خارج صلاحية العرض (اليوم وأمس فقط)');if(!isIssued(i))return alert('هذه مسودة لم تُصدر نهائيًا بعد');const p=pet(i.pet),c=client(i.client);
- document.getElementById('invoice').innerHTML=`<img src="logo.png"><h2>Healthy Pet's Clinic — DR. Haidy Seleem</h2>
+ document.getElementById('invoice').innerHTML=`<img src="logo.png"><h2>Healthy Pet's Clinic — Dr- Haidy Seleem</h2>
  <p>33 - ش. البلبيسي - نزلة كوبري الصاغة - بجوار بنزينة الغاز - حسن صالح - الزقازيق · واتساب 01111827063</p>
  <h3>فاتورة ${i.no}</h3><p>التاريخ: ${i.date} ${i.time} · الحالة: ${esc(p.name)} (${esc(i.pet)}) · صاحب الحالة: ${esc(c.name)} (${esc(i.client)}) · واتساب: ${esc(c.phone||'—')}</p>
  <p>🌡 درجة الحرارة: ${i.temp!==''&&i.temp!=null?esc(i.temp)+' °م':'—'} · ⚖ الوزن: ${i.weight!==''&&i.weight!=null?esc(i.weight)+' كجم':'—'}${i.diag?' · التشخيص: '+esc(i.diag):''}</p>
@@ -597,10 +597,10 @@ function drawer(){const dr=visibleDrawer().slice().reverse();
  <table><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>الطريقة</th><th>بواسطة</th><th></th></tr>
  ${dr.map(d=>`<tr><td>${d.date}</td><td>${esc(d.desc)}</td><td class="${d.amount>0?'pos':'neg'}">${d.amount>0?'+':''}${money(d.amount)}</td><td>${esc(d.method)}</td><td>${esc(DB.users[d.by]?.name||d.by)}</td>
  <td>${isFullAdmin()?`<button onclick="editDrawer(${DB.drawer.indexOf(d)})">تعديل</button>`:''}</td></tr>`).join('')||'<tr><td colspan=6>لا حركات في هذه الفترة</td></tr>'}</table>
- ${isFullAdmin()?`<h3>حركة خارجة / مسحوبات</h3><input id="dr-desc" placeholder="البيان (خامات / مسحوب د. هايدي / مفوض)">
+ ${isFullAdmin()?`<h3>حركة خارجة / مسحوبات</h3><input id="dr-desc" placeholder="البيان (خامات / مسحوب د- هايدي / مفوض)">
  <input id="dr-amt" type="number" placeholder="المبلغ"><button class="red" onclick="addDrawer()">تسجيل بالسالب</button>`
  :isRestrictedHaidy()?'<p class="mut">وضع العرض فقط: ترين سجل الحسابات كاملًا من أول يوم لآخر يوم، والتعديل متاح في قائمة الأسعار فقط.</p>':''}</div>`}
-function addDrawer(){if(!isFullAdmin())return alert('تسجيل المصاريف متاح للصلاحيات الكاملة فقط (د. هايدي بوضع كامل / م. محمد)');
+function addDrawer(){if(!isFullAdmin())return alert('تسجيل المصاريف متاح للصلاحيات الكاملة فقط (د- هايدي بوضع كامل / م- محمد)');
  if(!val('dr-desc')||!(+val('dr-amt')>0))return alert('اكتب البيان والمبلغ');
  DB.drawer.push({date:todayStr(),desc:val('dr-desc'),amount:-Math.abs(+val('dr-amt')),method:'كاش',by:me.id});renderAll()}
 function editDrawer(x){if(!isFullAdmin())return alert('تعديل حركات الدرج متاح للصلاحيات الكاملة فقط');
@@ -642,7 +642,7 @@ function addItem(){if(!canEditPrices())return alert('لا صلاحية لتعد�
  alert((created?'تمت إضافة العنصر بكود '+item.code+': ':'تم تحديث آخر سعر للعنصر '+item.code+': ')+item.name)}
 function exportPrices(){const csv='الكود,العنصر,السعر\n'+DB.items.map(i=>`${i.code},"${String(i.name).replaceAll('"','""')}",${i.price}`).join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='hpc-price-list.csv';a.click()}
-/* ===== تبويب الحساب الشهري: محمد ود. هايدي فقط (الدكتورات لا يريانه إطلاقًا) ===== */
+/* ===== تبويب الحساب الشهري: محمد ود- هايدي فقط (الدكتورات لا يريانه إطلاقًا) ===== */
 let monthlyYm=null;
 function monthlyTab(){const el=document.getElementById('tab-monthly');if(!el)return;
  if(!canSeeMonthly()){el.innerHTML='';return}
@@ -658,7 +658,7 @@ function monthlyTab(){const el=document.getElementById('tab-monthly');if(!el)ret
    <td>${esc(DB.users[r.closedBy]?.name||r.closedBy||'—')}</td><td>${esc((r.closedAt||'').slice(0,10))}</td>
    <td><button onclick="monthlyYm='${k}';renderAll()">عرض</button></td></tr>`}).join('');
  el.innerHTML=`<div class="card"><h2>الحساب الشهري — مرتبات الدكاترة ونسبتهم وصافي الربح</h2>
- <p class="mut">هذا القسم ظاهر لمحمد ود. هايدي فقط، ولا يظهر للدكتورات (صلاحيتهن حسابات اليوم وأمس فقط).
+ <p class="mut">هذا القسم ظاهر لمحمد ود- هايدي فقط، ولا يظهر للدكتورات (صلاحيتهن حسابات اليوم وأمس فقط).
  ${isRestrictedHaidy()?'وضعك الحالي عرض فقط: ترين الملخص كاملًا، والتعديل والحافز وإغلاق الشهر للصلاحيات الكاملة.':''}</p>
  <label>الشهر:</label><input id="mo-ym" type="month" value="${ym}" onchange="monthlyYm=this.value;renderAll()">
  <button onclick="monthlyYm=prevMonthStr();renderAll()">الشهر السابق</button>
@@ -679,12 +679,12 @@ function monthlyTab(){const el=document.getElementById('tab-monthly');if(!el)ret
  <table><tr><th>الطبيبة</th><th>راتب أساسي</th><th>نصيبها من زيادة الكشوفات</th><th>حافز إثابة الشهر</th><th>إجمالي المستحق</th></tr>
  ${docRows}
  <tr><td><b>إجمالي مستحقات الدكاترة (يُخصم من أرباح الشهر)</b></td><td colspan="3"></td><td><b>${money(shown.salariesTotal)}</b></td></tr></table>
- ${isFullAdmin()?`<h4>حافز إثابة شهر ${ym} (يحدده د. هايدي ومحمد حسب الأرباح الشهرية ومعدلات الأداء)</h4>
- <label>حافز د. سالي طارق:</label><input id="mo-inc-sally" type="number" min="0" step="any" value="${(rec.incentives||{}).sally||0}">
- <label>حافز د. منة سعيد:</label><input id="mo-inc-menna" type="number" min="0" step="any" value="${(rec.incentives||{}).menna||0}">
+ ${isFullAdmin()?`<h4>حافز إثابة شهر ${ym} (يحدده د- هايدي ومحمد حسب الأرباح الشهرية ومعدلات الأداء)</h4>
+ <label>حافز د- سالي طارق:</label><input id="mo-inc-sally" type="number" min="0" step="any" value="${(rec.incentives||{}).sally||0}">
+ <label>حافز د- منة سعيد:</label><input id="mo-inc-menna" type="number" min="0" step="any" value="${(rec.incentives||{}).menna||0}">
  <button class="green" onclick="saveIncentives()">حفظ الحافز وحسم الرواتب من أرباح الشهر</button>
  <p class="mut">عند حفظ الحافز تُحسم الرواتب تلقائيًا: يُخصم (الأساسي + النسبة + الحافز) للدكتورتين من صافي الشهر في الملخص أدناه. الحافز يُدخل لكل طبيبة على حدة، فأدخل القيمة نفسها للاثنتين إن أردته متساويًا. لا تُسجَّل الرواتب حركةَ درج منفصلة حتى لا تُخصم مرتين.</p>
- <h4>إعدادات الحساب (قابلة للتعديل من محمد / د. هايدي بصلاحيات كاملة)</h4>
+ <h4>إعدادات الحساب (قابلة للتعديل من محمد / د- هايدي بصلاحيات كاملة)</h4>
  <label>سعر الكشف الافتراضي:</label><input id="mo-set-consult" type="number" min="0" step="any" value="${fin.consultPrice}" style="width:100px">
  <label>أساس الكشف للعيادة:</label><input id="mo-set-base" type="number" min="0" step="any" value="${fin.consultBase}" style="width:100px">
  <label>الراتب الأساسي لكل طبيبة:</label><input id="mo-set-salary" type="number" min="0" step="any" value="${fin.baseSalary}" style="width:110px">
@@ -708,7 +708,7 @@ function monthlyTab(){const el=document.getElementById('tab-monthly');if(!el)ret
     <p class="mut">إغلاق الشهر متاح لشهر سابق منتهٍ فقط، ويجمّد إجماليه وصافي ربحه ويمنع تعديل سجلاته إلا بصلاحيات كاملة.</p>`):''}
  ${closedList?`<h3>شهور مغلقة</h3><table><tr><th>الشهر</th><th>صافي الربح المجمّد</th><th>أغلقه</th><th>تاريخ الإغلاق</th><th></th></tr>${closedList}</table>`:''}
  </div>`}
-function saveIncentives(){if(!isFullAdmin())return alert('تحديد حافز الإثابة متاح لمحمد ود. هايدي بصلاحيات كاملة فقط');
+function saveIncentives(){if(!isFullAdmin())return alert('تحديد حافز الإثابة متاح لمحمد ود- هايدي بصلاحيات كاملة فقط');
  const ym=monthlyYm||prevMonthStr();
  const sally=+val('mo-inc-sally'),menna=+val('mo-inc-menna');
  if(!(sally>=0)||!(menna>=0))return alert('الحافز يجب أن يكون صفرًا أو أكثر');
@@ -724,7 +724,7 @@ function saveFinanceSettings(){if(!isFullAdmin())return alert('تعديل إعد
  DB.settings=DB.settings||{};DB.settings.finance={consultPrice,consultBase,baseSalary};
  upsertItem('كشف',consultPrice);save();renderAll();
  alert('تم حفظ الإعدادات: كشف '+consultPrice+' ج، أساس '+consultBase+' ج للعيادة، راتب أساسي '+baseSalary+' ج لكل طبيبة.')}
-function closeMonthUi(update){if(!isFullAdmin())return alert('إغلاق الشهر متاح لمحمد ود. هايدي بصلاحيات كاملة فقط');
+function closeMonthUi(update){if(!isFullAdmin())return alert('إغلاق الشهر متاح لمحمد ود- هايدي بصلاحيات كاملة فقط');
  const ym=monthlyYm||prevMonthStr();
  const sum=computeMonthSummary(ym);
  if(!confirm((update?'تحديث إغلاق':'إغلاق')+' شهر '+ym+' وتجميد ملخصه؟\nالوارد: '+money(sum.incoming)
@@ -740,28 +740,28 @@ function reopenMonthUi(){if(!isFullAdmin())return alert('إعادة فتح ال�
  rec.closed=false;rec.reopenedBy=me.id;rec.reopenedAt=new Date().toISOString();delete rec.snapshot;
  save();renderAll();alert('تمت إعادة فتح شهر '+ym)}
 
-/* ===== ضبط صلاحيات د. هايدي — من حساب محمد فقط، محفوظ في السحابة ===== */
+/* ===== ضبط صلاحيات د- هايدي — من حساب محمد فقط، محفوظ في السحابة ===== */
 function permissionsTab(){const el=document.getElementById('tab-permissions');if(!el)return;
  if(!me||me.id!=='mohamed'){el.innerHTML='';return}
  const mode=haidyMode();
- el.innerHTML=`<div class="card"><h2>الصلاحيات — دور حساب د. هايدي</h2>
- <p class="mut">هذا الإعداد يضبطه حسابك (م. محمد) فقط، ويُحفظ في قاعدة السحابة ويُطبق على حساب haidy عند دخولها من أي جهاز.</p>
+ el.innerHTML=`<div class="card"><h2>الصلاحيات — دور حساب د- هايدي</h2>
+ <p class="mut">هذا الإعداد يضبطه حسابك (م- محمد) فقط، ويُحفظ في قاعدة السحابة ويُطبق على حساب haidy عند دخولها من أي جهاز.</p>
  <label><input type="radio" name="haidy-mode" value="full" ${mode==='full'?'checked':''}>
  <b>صلاحيات كاملة (مثل محمد):</b> ترى سجل الحسابات من أول يوم لآخر يوم، وتضيف وتعدّل أي بيانات بما فيها ما أدخله أي دكتور (بنود فواتير صادرة، درج، كشوفات، أصحاب حالات).</label><br>
  <label><input type="radio" name="haidy-mode" value="view_prices" ${mode==='view_prices'?'checked':''}>
  <b>عرض وتعديل أسعار فقط:</b> تعرض كل البيانات والسجل المالي كاملًا والسجل المرضي، ولا تضيف أو تعدّل أي بيانات — باستثناء قائمة الأصناف والأسعار (إضافة/تحديث أسعار).</label><br>
- <button class="green" onclick="setHaidyMode()">حفظ وتطبيق فورًا على حساب د. هايدي</button>
+ <button class="green" onclick="setHaidyMode()">حفظ وتطبيق فورًا على حساب د- هايدي</button>
  <p>الوضع الحالي: <b>${mode==='full'?'صلاحيات كاملة':'عرض وتعديل أسعار فقط'}</b></p>
  <table><tr><th>الحساب</th><th>الصلاحية</th></tr>
- <tr><td>mohamed — م. محمد النمروتي</td><td>مدير: صلاحيات كاملة + ضبط دور حساب د. هايدي</td></tr>
- <tr><td>haidy — د. هايدي سليم</td><td>${mode==='full'?'صلاحيات كاملة مثل محمد':'عرض البيانات كاملة + تعديل قائمة الأسعار فقط'}</td></tr>
+ <tr><td>mohamed — م- محمد النمروطي</td><td>مدير: صلاحيات كاملة + ضبط دور حساب د- هايدي</td></tr>
+ <tr><td>haidy — د- هايدي سليم</td><td>${mode==='full'?'صلاحيات كاملة مثل محمد':'عرض البيانات كاملة + تعديل قائمة الأسعار فقط'}</td></tr>
  <tr><td>sally / menna — الدكتورات</td><td>حسابات اليوم وأمس فقط؛ لا يريان الحساب الشهري ولا الملخص الشهري؛ تعديل بنود الحساب قبل إصدار الفاتورة النهائية فقط ثم تُقفل، ولا تعديل في شهر مغلق؛ السجل المرضي والحرارة والوزن متاحة دائمًا</td></tr>
- <tr><td>الحساب الشهري وإغلاق الشهر</td><td>محمد ود. هايدي فقط؛ الحافز والإعدادات وإغلاق/إعادة فتح الشهر للصلاحيات الكاملة (هايدي بوضع العرض ترى الملخص دون تعديل)</td></tr></table></div>`}
-function setHaidyMode(){if(!me||me.id!=='mohamed')return alert('ضبط صلاحيات د. هايدي متاح من حساب م. محمد فقط');
+ <tr><td>الحساب الشهري وإغلاق الشهر</td><td>محمد ود- هايدي فقط؛ الحافز والإعدادات وإغلاق/إعادة فتح الشهر للصلاحيات الكاملة (هايدي بوضع العرض ترى الملخص دون تعديل)</td></tr></table></div>`}
+function setHaidyMode(){if(!me||me.id!=='mohamed')return alert('ضبط صلاحيات د- هايدي متاح من حساب م- محمد فقط');
  const sel=document.querySelector('input[name="haidy-mode"]:checked');
  if(!sel)return alert('اختر وضع الصلاحيات أولًا');
  DB.settings=DB.settings||{};DB.settings.haidyMode=sel.value;save();renderAll();
- alert('تم الحفظ والتطبيق فورًا: حساب د. هايدي الآن «'+(sel.value==='full'?'صلاحيات كاملة':'عرض وتعديل أسعار فقط')+'».')}
+ alert('تم الحفظ والتطبيق فورًا: حساب د- هايدي الآن «'+(sel.value==='full'?'صلاحيات كاملة':'عرض وتعديل أسعار فقط')+'».')}
 window.addEventListener('storage',e=>{if(e.key!=='hpc_demo'||!e.newValue||!me)return;
  try{const fresh=JSON.parse(e.newValue);if(JSON.stringify(fresh)===JSON.stringify(DB))return;
   DB=fresh;DB.settings=DB.settings||{};DB.cases=DB.cases||[];DB.vaccinations=DB.vaccinations||[];

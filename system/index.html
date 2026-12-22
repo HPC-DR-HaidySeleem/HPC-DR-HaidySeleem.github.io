@@ -752,7 +752,7 @@ function printInv(no){const i=DB.invoices.find(x=>x.no==no);if(!i||!canSeeFinanc
  <p class="mut">فاتورة عادية غير ضريبية. اسم الملف: ${i.no}.pdf</p>`;
  document.title=i.no;window.print()}
 function waInv(no){const i=DB.invoices.find(x=>x.no==no);if(!i||!canSeeFinanceDate(i.date))return alert('هذه الفاتورة خارج صلاحية العرض (اليوم وأمس فقط)');if(!isIssued(i))return alert('هذه مسودة لم تُصدر نهائيًا بعد');const c=client(i.client);
- const txt=encodeURIComponent(`فاتورة عيادة HPC رقم ${i.no}\nالإجمالي: ${i.total} ج · المدفوع: ${i.paid} ج · المتبقي: ${i.total-i.paid} ج`);
+ const txt=encodeURIComponent(`فاتورة عيادة : HPC - DR. Haidy Seleem\nرقم الفاتورة : ${i.no}\nالإجمالي: ${i.total} ج · المدفوع: ${i.paid} ج · المتبقي: ${i.total-i.paid} ج\nللإطلاع علي اخر الاخبار وخدمات العيادة : https://hpc-dr-haidyseleem.github.io/\nلا تنسي تقييمنا علي خرائط جوجل من داخل موقع العيادة\nتشرفنا بزيارتكم\n#هدفنا_صحة_أليفك`);
  if(!c.phone)return alert('لا يوجد رقم واتساب لهذا العميل الثابت — اطبع الفاتورة PDF وسلّمها يدويًا');
  window.open(`https://wa.me/${waPhone(c.phone)}?text=${txt}`,'_blank')}
 function drawer(){const dr=visibleDrawer().slice().reverse();

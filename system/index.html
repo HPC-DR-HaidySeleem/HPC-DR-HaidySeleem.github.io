@@ -302,7 +302,21 @@ function tabsFor(){const base=[['dash','لوحة اليوم'],['clients','الع
 function buildTabs(){document.getElementById('tabs').innerHTML=tabsFor().map(([k,t],i)=>`<button class="${i?'':'on'}" onclick="show('${k}',this)">${t}</button>`).join('')}
 function show(k,btn){document.querySelectorAll('.tab').forEach(x=>x.classList.add('hidden'));document.getElementById('tab-'+k).classList.remove('hidden');
  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));btn.classList.add('on');renderAll()}
-function renderAll(){dash();clients();caseTab();invoices();drawer();follow();items();monthlyTab();permissionsTab();refreshHistoryModal();save()}
+/* الحفاظ على بيانات تسجيل الحالة المدخلة عند أي إعادة رسم (فتح السجل، مزامنة…) */
+let clearCaseForm=false;
+const CASE_FORM_IDS=['case-search','case-pet','case-temp','case-w','case-diag','case-visit','case-medstatus','case-next','case-next-type','line-item','line-price','line-qty','paid','method'];
+function snapshotCaseForm(){if(clearCaseForm){clearCaseForm=false;return null}
+ const o={};let any=false;
+ CASE_FORM_IDS.forEach(id=>{const el=document.getElementById(id);if(el){o[id]=el.value;any=true}});
+ const btn=document.getElementById('case-examined-btn');if(btn)o.__examined=btn.textContent;
+ return any?o:null}
+function restoreCaseForm(o){if(!o)return;
+ CASE_FORM_IDS.forEach(id=>{const el=document.getElementById(id);
+  if(el&&o[id]!=null)el.value=o[id]});
+ const sel=document.getElementById('case-pet');
+ if(sel&&o['case-pet']&&pet(o['case-pet'])){sel.value=o['case-pet'];selectedPet=o['case-pet'];casePetChanged()}
+ const btn=document.getElementById('case-examined-btn');if(btn&&o.__examined)btn.textContent=o.__examined}
+function renderAll(){const snap=snapshotCaseForm();dash();clients();caseTab();invoices();drawer();follow();items();monthlyTab();permissionsTab();restoreCaseForm(snap);refreshHistoryModal();save()}
 function dash(){const t=todayStr();const inv=DB.invoices.filter(i=>i.date==t&&isIssued(i)),dr=DB.drawer.filter(d=>d.date==t);
  const sales=inv.reduce((s,i)=>s+i.total,0),inn=dr.filter(d=>d.amount>0).reduce((s,d)=>s+d.amount,0),out=dr.filter(d=>d.amount<0).reduce((s,d)=>s+d.amount,0);
  const due=visibleInvoices().filter(isIssued).reduce((s,i)=>s+(i.total-i.paid),0);
@@ -448,19 +462,38 @@ function pickPet(code){selectedPet=code;const btns=document.querySelectorAll('na
 function casePetChanged(){const sel=document.getElementById('case-pet');if(!sel)return;
  selectedPet=sel.value;const p=pet(selectedPet);if(!p)return;
  const ow=document.getElementById('case-owner');if(ow)ow.innerHTML=ownerInfoHtml(p);
- const hi=document.getElementById('case-history');if(hi)hi.innerHTML=historyHtml(p.code);
  const w=document.getElementById('case-w');if(w&&!w.value&&p.weight&&p.weight!=='—')w.placeholder='الوزن اليوم كجم (آخر وزن: '+p.weight+')'}
+/* بحث سريع عن الحالة بالكود أو الاسم بدل القائمة الطويلة */
+let caseSearchMatches=[];
+function casePickerHtml(petOptions){return `<input id="case-search" placeholder="ابحث برقم الحالة HPC-0001 أو اسم الحيوان أو صاحب الحالة أو الموبايل" style="width:70%" autocomplete="off" oninput="filterCasePets(this.value)" onkeydown="if(event.key==='Enter'&&caseSearchMatches.length)selectCasePet(caseSearchMatches[0])">
+<div id="case-search-results"></div>
+<select id="case-pet" onchange="casePetChanged()">${petOptions}</select>
+<button type="button" class="alt" onclick="showHistory(document.getElementById('case-pet').value)">السجل المرضي</button>`}
+function filterCasePets(q){q=(q||'').trim().toLowerCase();const box=document.getElementById('case-search-results');if(!box)return;
+ if(!q){caseSearchMatches=[];box.innerHTML='';return}
+ const matches=DB.pets.filter(p=>{const c=client(p.client)||{};
+  return [p.code,p.name,c.name,c.phone,fmtPhone(c.phone)].join(' ').toLowerCase().includes(q)}).slice(0,20);
+ caseSearchMatches=matches.map(p=>p.code);
+ box.innerHTML=matches.length?matches.map(p=>{const c=client(p.client)||{};
+  return `<button type="button" style="display:block;width:100%;text-align:right;background:#e8f3f7;color:var(--navy);border:1px solid #c9dbe3" onclick="selectCasePet('${esc(p.code)}')"><b>${esc(p.code)}</b> — ${esc(p.name)} (${esc(p.species)}/${esc(p.sex)}) · صاحب الحالة: ${esc(c.name||'—')} · <span dir="ltr">${esc(fmtPhone(c.phone)||'—')}</span></button>`}).join('')
+  :'<p class="mut">لا حالة مطابقة — جرّب الكود أو الاسم أو رقم الموبايل.</p>'}
+function selectCasePet(code){const sel=document.getElementById('case-pet');if(!sel)return;
+ sel.value=code;casePetChanged();
+ const box=document.getElementById('case-search-results');if(box)box.innerHTML='';
+ caseSearchMatches=[];
+ const inp=document.getElementById('case-search');const p=pet(code);
+ if(inp&&p)inp.value=p.code+' — '+p.name}
 function caseTab(){if(!selectedPet||!pet(selectedPet))selectedPet=DB.pets[0]?.code;
  const petOptions=DB.pets.map(p=>`<option value="${esc(p.code)}" ${p.code===selectedPet?'selected':''}>${esc(p.code)} — ${esc(p.name)} (${esc(client(p.client)?.name||'')})</option>`).join('');
  if(isRestrictedHaidy()){document.getElementById('tab-case').innerHTML=`<div class="card"><h2>الحالات والسجل المرضي (عرض فقط)</h2>
-  <select id="case-pet" onchange="casePetChanged()">${petOptions}</select>
-  <div id="case-owner"></div><div id="case-history"></div></div>`;casePetChanged();return}
+  ${casePickerHtml(petOptions)}
+  <div id="case-owner"></div></div>`;casePetChanged();return}
  document.getElementById('tab-case').innerHTML=`<div class="card"><h2>تسجيل حالة</h2>
- <select id="case-pet" onchange="casePetChanged()">${petOptions}</select>
+ ${casePickerHtml(petOptions)}
  <div id="case-owner"></div>
  <label>🌡 درجة الحرارة (°م):</label><input id="case-temp" type="number" step="0.1" min="30" max="45" placeholder="مثال: 38.5" style="width:130px">
  <label>⚖ الوزن اليوم (كجم):</label><input id="case-w" type="number" step="0.1" min="0" placeholder="الوزن اليوم" style="width:130px">
- <button class="green" onclick="this.textContent='✓ تم الكشف'">تم الكشف</button><br>
+ <button class="green" id="case-examined-btn" onclick="this.textContent='✓ تم الكشف'">تم الكشف</button><br>
  <textarea id="case-diag" placeholder="التشخيص والعلاج" style="width:95%"></textarea><br>
  <label>نوع الزيارة:</label><select id="case-visit" onchange="caseVisitChanged()">
  <option value="consult">كشف — ${finSettings().consultPrice} ج</option>
@@ -483,7 +516,7 @@ function caseTab(){if(!selectedPet||!pet(selectedPet))selectedPet=DB.pets[0]?.co
  <select id="method"><option>كاش</option><option>InstaPay</option><option>Vodafone Cash</option><option>POS (لاحقًا)</option></select>
  <button class="alt" onclick="issue()">إصدار الفاتورة النهائية وحفظها في الدرج</button>
  <button onclick="saveDraft()">حفظ كمسودة (بدون إصدار — قابلة للتعديل)</button>
- <div id="case-history"></div></div>`;drawCart();casePetChanged()}
+ </div>`;drawCart();casePetChanged()}
 function suggestPrice(nameId,priceId){const ex=findItem(val(nameId));if(ex)document.getElementById(priceId).value=ex.price;return ex}
 function refreshItemLists(){document.querySelectorAll('#items-list,#items-list2').forEach(d=>d.innerHTML=itemOptions())}
 function caseVisitChanged(){const v=val('case-visit');
@@ -550,7 +583,7 @@ function collectCaseInvoice(status){if(!canEditData()){alert('وضع العرض 
  if(tw.weight!=='')p.weight=tw.weight;
  if(status!=='draft'){if(paid)DB.drawer.push({date:todayStr(),desc:'فاتورة '+no,amount:paid,method:inv.method,by:me.id});
   if(inv.nextDate){DB.follow.push({date:inv.nextDate,pet:pc,type:inv.nextType||'متابعة',done:false});inv.followAdded=true}}
- cart=[];save();renderAll();return inv}
+ cart=[];clearCaseForm=true;save();renderAll();return inv}
 function issue(){const inv=collectCaseInvoice('issued');if(!inv)return;
  alert('تم إصدار الفاتورة النهائية:\n'+inv.no+(inv.total-inv.paid>0?'\nالمتبقي على العميل: '+money(inv.total-inv.paid):'')+'\nالبنود الآن مقفلة عن الدكتور، ولا يعدّلها إلا الصلاحيات الكاملة.')}
 function saveDraft(){const inv=collectCaseInvoice('draft');if(!inv)return;

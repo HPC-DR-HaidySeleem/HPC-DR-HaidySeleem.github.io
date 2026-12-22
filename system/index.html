@@ -97,7 +97,8 @@ const yesterdayStr=()=>{const d=new Date();d.setDate(d.getDate()-1);return local
 const today=todayStr();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* صيغة موحدة لأرقام الموبايل المصرية: +20 ثم الرقم بدون الصفر الأول */
-const fmtPhone=ph=>{let d=String(ph||'').replace(/\D/g,'');if(!d)return '';if(d.startsWith('0020'))d=d.slice(2);if(d.startsWith('20')&&d.length===12)return '+'+d;if(d.startsWith('0')&&d.length===11)return '+20'+d.slice(1);if(d.length===10&&d.startsWith('1'))return '+20'+d;return String(ph).trim()};
+const fmtPhone=ph=>{let d=String(ph||'').replace(/\D/g,'');if(!d)return '';if(d.startsWith('0020'))d=d.slice(2);if(/^200(10|11|12|15)\d{8}$/.test(d))d='20'+d.slice(3);if(/^2(10|11|12|15)\d{8}$/.test(d))d='20'+d.slice(1);if(/^20(10|11|12|15)\d{8}$/.test(d))return '+'+d;if(/^0(10|11|12|15)\d{8}$/.test(d))return '+20'+d.slice(1);if(/^(10|11|12|15)\d{8}$/.test(d))return '+20'+d;return String(ph).trim().startsWith('+')?'+'+d:String(ph).trim()};
+const waPhone=ph=>fmtPhone(ph).replace(/\D/g,'');
 let DB=JSON.parse(localStorage.getItem('hpc_demo')||'null')||{
  users:{haidy:{role:'owner',name:'د- هايدي سليم'},admin:{role:'admin',name:'admin'},sally:{role:'doctor',name:'د- سالي طارق'},menna:{role:'doctor',name:'د- منة سعيد'}},
  clients:[{code:'C-1001',name:'عميل تجريبي أ',phone:'+201000000001',nid:'29000000000001'},{code:'C-1002',name:'عميلة تجريبية ب',phone:'+201000000002',nid:'29000000000002'}],
@@ -302,12 +303,11 @@ function dash(){const t=todayStr();const inv=DB.invoices.filter(i=>i.date==t&&is
  ${isRestrictedHaidy()?'<p class="mut">وضع صلاحياتك الحالي: عرض البيانات كاملة وتعديل قائمة الأسعار فقط (يضبطه admin من تبويب الصلاحيات).</p>':''}
  <button onclick="exportExcel()">تصدير Excel</button><button class="alt" onclick="window.print()">تصدير / طباعة PDF</button></div>`}
 /* ===== صاحب الحالة: اسم + موبايل واتساب إلزامي + رقم قومي، وقابل للتعديل ونقل الملكية ===== */
-const validWhatsApp=ph=>{const d=String(ph||'').replace(/\D/g,'');
- return /^01\d{9}$/.test(d)||/^20(1\d{9})$/.test(d)||(d.length>=10&&d.length<=15)};
+const validWhatsApp=ph=>{const f=fmtPhone(ph);return /^\+20(10|11|12|15)\d{8}$/.test(f)||(/^\+\d{10,15}$/.test(f)&&!f.startsWith('+20'))};
 const validNid=nid=>!nid||/^\d{14}$/.test(String(nid).replace(/\D/g,''));
 function ownerInfoHtml(p){const c=client(p.client);if(!c)return '<p class="neg">صاحب الحالة غير موجود</p>';
  return `<p>صاحب الحالة: <b>${esc(c.name)}</b> (${esc(c.code)}) · واتساب: <b dir="ltr">${esc(fmtPhone(c.phone)||'— غير مسجل')}</b> · الرقم القومي: ${esc(c.nid||'—')}
- ${c.phone?`<a href="https://wa.me/${fmtPhone(c.phone)}" target="_blank"><button class="green" type="button">WhatsApp</button></a>`:''}</p>`}
+ ${c.phone?`<a href="https://wa.me/${waPhone(c.phone)}" target="_blank"><button class="green" type="button">WhatsApp</button></a>`:''}</p>`}
 function historyHtml(petCode){const p=pet(petCode);if(!p)return '';
  const visits=DB.cases.map((c,x)=>({c,x})).filter(o=>o.c.pet===petCode)
   .sort((a,b)=>String(b.c.date+(b.c.time||'')).localeCompare(String(a.c.date+(a.c.time||''))));
@@ -634,7 +634,7 @@ function printInv(no){const i=DB.invoices.find(x=>x.no==no);if(!i||!canSeeFinanc
 function waInv(no){const i=DB.invoices.find(x=>x.no==no);if(!i||!canSeeFinanceDate(i.date))return alert('هذه الفاتورة خارج صلاحية العرض (اليوم وأمس فقط)');if(!isIssued(i))return alert('هذه مسودة لم تُصدر نهائيًا بعد');const c=client(i.client);
  const txt=encodeURIComponent(`فاتورة عيادة HPC رقم ${i.no}\nالإجمالي: ${i.total} ج · المدفوع: ${i.paid} ج · المتبقي: ${i.total-i.paid} ج`);
  if(!c.phone)return alert('لا يوجد رقم واتساب لهذا العميل الثابت — اطبع الفاتورة PDF وسلّمها يدويًا');
- window.open(`https://wa.me/${fmtPhone(c.phone)}?text=${txt}`,'_blank')}
+ window.open(`https://wa.me/${waPhone(c.phone)}?text=${txt}`,'_blank')}
 function drawer(){const dr=visibleDrawer().slice().reverse();
  const inn=dr.filter(d=>d.amount>0).reduce((s,d)=>s+d.amount,0),out=dr.filter(d=>d.amount<0).reduce((s,d)=>s+d.amount,0);
  const t=todayStr(),todayDr=DB.drawer.filter(d=>d.date==t);
@@ -661,7 +661,7 @@ function editDrawer(x){if(!isFullAdmin())return alert('تعديل حركات ا�
 function follow(){const rows=DB.follow.map((f,x)=>{const p=pet(f.pet),c=p?client(p.client):{};
  return `<tr><td>${f.date} ${f.date==todayStr()?'<span class="badge">اليوم</span>':''}</td><td>${p?p.name:f.pet} (${f.pet})</td><td>${f.type}</td><td>${c.name||''} ${fmtPhone(c.phone)}</td>
  <td>${f.done?'✓ تم':canEditData()?'<button onclick="markFollow('+x+')">تم التواصل</button>':'لم يتم بعد'}
- ${canEditData()&&c.phone?`<button class="green" onclick="window.open('https://wa.me/${fmtPhone(c.phone)}?text='+encodeURIComponent('تذكير من عيادة HPC: موعد ${f.type} لأليفكم ${p?p.name:''} اليوم. #هدفنا_راحتك_وصحة_اليفك'))">WhatsApp</button>`:''}</td></tr>`}).join('');
+ ${canEditData()&&c.phone?`<button class="green" onclick="window.open('https://wa.me/${waPhone(c.phone)}?text='+encodeURIComponent('تذكير من عيادة HPC: موعد ${f.type} لأليفكم ${p?p.name:''} اليوم. #هدفنا_راحتك_وصحة_اليفك'))">WhatsApp</button>`:''}</td></tr>`}).join('');
  document.getElementById('tab-follow').innerHTML=`<div class="card"><h2>متابعات وتطعيمات</h2><table><tr><th>التاريخ</th><th>الحالة</th><th>النوع</th><th>صاحب الحالة</th><th></th></tr>${rows}</table></div>`}
 function markFollow(x){if(!canEditData())return alert('وضع العرض فقط');
  if(isMonthClosed(DB.follow[x].date)&&!isFullAdmin())return alert('هذا الشهر مغلق، ولا يعدّله إلا الصلاحيات الكاملة');

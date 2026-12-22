@@ -113,6 +113,35 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 /* صيغة موحدة لأرقام الموبايل المصرية: +20 ثم الرقم بدون الصفر الأول */
 const fmtPhone=ph=>{let d=String(ph||'').replace(/\D/g,'');if(!d)return '';if(d.startsWith('0020'))d=d.slice(2);if(/^200(10|11|12|15)\d{8}$/.test(d))d='20'+d.slice(3);if(/^2(10|11|12|15)\d{8}$/.test(d))d='20'+d.slice(1);if(/^20(10|11|12|15)\d{8}$/.test(d))return '+'+d;if(/^0(10|11|12|15)\d{8}$/.test(d))return '+20'+d.slice(1);if(/^(10|11|12|15)\d{8}$/.test(d))return '+20'+d;return String(ph).trim().startsWith('+')?'+'+d:String(ph).trim()};
 const waPhone=ph=>fmtPhone(ph).replace(/\D/g,'');
+/* ===== قائمة الأسعار المنظمة: 120 صنفًا في 11 قسمًا (نفس تصنيف شيت الأسعار المنظم)
+   [م, الكود, القسم, العنصر, التفاصيل] — تُستخدم لتنظيم الأصناف الحالية في السحابة
+   بالأقسام والتفاصيل دون تغيير أي سعر، ولترتيب الاختيار والتحميل. ===== */
+const PRICE_CATALOG=[[1, "ITM-001", "الكشف والمتابعة", "الكشف", ""], [2, "ITM-104", "الكشف والمتابعة", "كشف طوارئ", ""], [3, "ITM-105", "الكشف والمتابعة", "إعادة كشف / متابعة حالة", ""], [4, "ITM-106", "الكشف والمتابعة", "كشف حالات إنقاذ", ""], [5, "ITM-019", "التطعيمات", "تطعيم الرباعي", ""], [6, "ITM-020", "التطعيمات", "تطعيم الثماني", ""], [7, "ITM-021", "التطعيمات", "تطعيم السعار", ""], [8, "ITM-107", "التطعيمات", "تطعيم فطريات", ""], [9, "ITM-004", "جرعات الديدان والحشرات", "جرعة ديدان بانكيور تحت الكيلو", ""], [10, "ITM-005", "جرعات الديدان والحشرات", "جرعة ديدان بانكيور وزن كبير", ""], [11, "ITM-006", "جرعات الديدان والحشرات", "بارزيتاب 1 الي 2 كيلو", ""], [12, "ITM-007", "جرعات الديدان والحشرات", "بارزيتاب فوق 2 كيلو", ""], [13, "ITM-008", "جرعات الديدان والحشرات", "بارتيل 1 الي 2 كيلو", ""], [14, "ITM-009", "جرعات الديدان والحشرات", "بارتيل فوق 2 كيلو", ""], [15, "ITM-010", "جرعات الديدان والحشرات", "حشرات no pest اقل من 1 ك", ""], [16, "ITM-011", "جرعات الديدان والحشرات", "حشرات no pest اقل من 1.5 كيلو", ""], [17, "ITM-012", "جرعات الديدان والحشرات", "حشرات no pest فوق 1.5 كيلو", ""], [18, "ITM-013", "جرعات الديدان والحشرات", "حشرات QUINORIN اقل من 1.5 ك", ""], [19, "ITM-014", "جرعات الديدان والحشرات", "حشرات QUNIORIN فوق من 1.5 كيلو", ""], [20, "ITM-015", "جرعات الديدان والحشرات", "قرص دورنتال قطط", ""], [21, "ITM-016", "جرعات الديدان والحشرات", "قرص دورنتال كلاب", ""], [22, "ITM-017", "جرعات الديدان والحشرات", "ايفاتراي كلاب", ""], [23, "ITM-018", "جرعات الديدان والحشرات", "امبولات حشرات", ""], [24, "ITM-061", "جرعات الديدان والحشرات", "رش حشرات no pest", ""], [25, "ITM-062", "جرعات الديدان والحشرات", "رش حشرات quinorin", ""], [26, "ITM-063", "جرعات الديدان والحشرات", "رش حشرات airo ment", ""], [27, "ITM-064", "جرعات الديدان والحشرات", "حقنة doramectin", ""], [28, "ITM-065", "جرعات الديدان والحشرات", "قرص باراتيل", ""], [29, "ITM-066", "جرعات الديدان والحشرات", "قرص بارازيتاب", ""], [30, "ITM-079", "جرعات الديدان والحشرات", "قرص الفيرميز", ""], [31, "ITM-080", "جرعات الديدان والحشرات", "جرعه الفيرميز فوق ال 2 كيلو", ""], [32, "ITM-081", "جرعات الديدان والحشرات", "جرعه الفيرميز من 1 الى 2 كيلو", ""], [33, "ITM-115", "جرعات الديدان والحشرات", "أمبول ريفولوشن كلاب بالغة", ""], [34, "ITM-002", "الحقن والأدوية والعلاجات", "حقنة قطة صغيرة اقل من كيلو – من كيلو ل 2 كيلو", ""], [35, "ITM-003", "الحقن والأدوية والعلاجات", "حقنة قطة كبيرة", ""], [36, "ITM-114", "الحقن والأدوية والعلاجات", "مسكن", "قطط/كلاب"], [37, "ITM-116", "الحقن والأدوية والعلاجات", "تركيبة مضاد حيوي", ""], [38, "ITM-117", "الحقن والأدوية والعلاجات", "دواء دواجن", ""], [39, "ITM-120", "الحقن والأدوية والعلاجات", "حقنة مضاد حيوي", ""], [40, "ITM-022", "الجلسات والإجراءات الطبية", "جلسة محاليل فوق ال 100 سم", ""], [41, "ITM-023", "الجلسات والإجراءات الطبية", "جلسة محاليل اقل من 100 سم", ""], [42, "ITM-024", "الجلسات والإجراءات الطبية", "جلسة محاليل اقل من 50 سم", ""], [43, "ITM-025", "الجلسات والإجراءات الطبية", "تركيب كانيولا", ""], [44, "ITM-036", "الجلسات والإجراءات الطبية", "تركيب قسطرة +كشف", ""], [45, "ITM-037", "الجلسات والإجراءات الطبية", "تسليك مجرى البول بكانيولا", ""], [46, "ITM-038", "الجلسات والإجراءات الطبية", "Rectal prolapse", ""], [47, "ITM-067", "الجلسات والإجراءات الطبية", "جلسة nebulizer", ""], [48, "ITM-071", "الجلسات والإجراءات الطبية", "استخدام الدفاية", ""], [49, "ITM-033", "الجراحة والتخدير والتعقيم", "الخيط الجراحي", ""], [50, "ITM-034", "الجراحة والتخدير والتعقيم", "تخديرxylazine", ""], [51, "ITM-035", "الجراحة والتخدير والتعقيم", "تخدير xylazine ketamine mix", ""], [52, "ITM-072", "الجراحة والتخدير والتعقيم", "تعقيم قط ولد", ""], [53, "ITM-073", "الجراحة والتخدير والتعقيم", "تعقيم قطة بنت", ""], [54, "ITM-075", "الجراحة والتخدير والتعقيم", "سم الكيتامين", ""], [55, "ITM-076", "الجراحة والتخدير والتعقيم", "سم الزيلازين", ""], [56, "ITM-096", "الجراحة والتخدير والتعقيم", "تعقيم كلبة بنت", ""], [57, "ITM-109", "الجراحة والتخدير والتعقيم", "عملية قيصرية", ""], [58, "ITM-110", "الجراحة والتخدير والتعقيم", "عملية صديد الرحم", "Pyometra"], [59, "ITM-082", "التحاليل والفحوصات", "تحليل cbc", ""], [60, "ITM-083", "التحاليل والفحوصات", "تحليل وظائف الكبد", ""], [61, "ITM-084", "التحاليل والفحوصات", "تحليل alt", ""], [62, "ITM-085", "التحاليل والفحوصات", "تحليل ast", ""], [63, "ITM-086", "التحاليل والفحوصات", "تحليل وظائف الكلي", ""], [64, "ITM-087", "التحاليل والفحوصات", "تحليل urea", ""], [65, "ITM-088", "التحاليل والفحوصات", "تحليل creatinine", ""], [66, "ITM-089", "التحاليل والفحوصات", "تحليل tsh", ""], [67, "ITM-090", "التحاليل والفحوصات", "مسحه مهبيليه", ""], [68, "ITM-093", "التحاليل والفحوصات", "تحليل توكسوبلازما", ""], [69, "ITM-094", "التحاليل والفحوصات", "تحليل توكسوبلازما IGG", ""], [70, "ITM-095", "التحاليل والفحوصات", "تحليل توكسوبلازما IGM", ""], [71, "ITM-108", "التحاليل والفحوصات", "سونار", "Ultrasonography"], [72, "ITM-026", "العناية والجرومنج", "قص اظافر", ""], [73, "ITM-027", "العناية والجرومنج", "قص اظافر اقل من 1 ك", ""], [74, "ITM-028", "العناية والجرومنج", "تنظيف اذن", ""], [75, "ITM-029", "العناية والجرومنج", "حلاقة كاملة قطط", ""], [76, "ITM-030", "العناية والجرومنج", "تقصير شعر", ""], [77, "ITM-031", "العناية والجرومنج", "حلاقة كلاب صغيرة", ""], [78, "ITM-032", "العناية والجرومنج", "قص كتل", ""], [79, "ITM-068", "العناية والجرومنج", "تنظيف الغدة", ""], [80, "ITM-069", "العناية والجرومنج", "تنظيف الاسنان بالفرشة", ""], [81, "ITM-070", "العناية والجرومنج", "ازالة الجير", ""], [82, "ITM-074", "العناية والجرومنج", "حلاقة شعر تحت الذيل", ""], [83, "ITM-077", "العناية والجرومنج", "شاور", ""], [84, "ITM-097", "العناية والجرومنج", "حلاقة البطن", ""], [85, "ITM-112", "العناية والجرومنج", "حلاقة كلاب متوسطة", ""], [86, "ITM-113", "العناية والجرومنج", "حلاقة كلاب كبيرة", ""], [87, "ITM-098", "عروض الجرومنج", "عرض جروومنج كامل - قطط", "حلاقة وشاور وقص أظافر وتنظيف أذن وغدة وأسنان"], [88, "ITM-099", "عروض الجرومنج", "عرض جروومنج كامل - كلاب", "حلاقة وشاور وقص أظافر وتنظيف أذن وغدة وأسنان"], [89, "ITM-100", "عروض الجرومنج", "عرض جروومنج بدون حلاقة - قطط", "شاور وقص أظافر وتنظيف أذن وغدة وأسنان"], [90, "ITM-101", "عروض الجرومنج", "عرض جروومنج بدون حلاقة - كلاب", "شاور وقص أظافر وتنظيف أذن وغدة وأسنان"], [91, "ITM-102", "الإقامة", "إقامة بأكل", "لليوم"], [92, "ITM-103", "الإقامة", "إقامة بدون أكل", "لليوم"], [93, "ITM-111", "الإقامة", "إقامة حالات إنقاذ", "لليوم"], [94, "ITM-039", "المنتجات والأكل والمستلزمات", "البوكسات", ""], [95, "ITM-040", "المنتجات والأكل والمستلزمات", "لتر بوكس", ""], [96, "ITM-041", "المنتجات والأكل والمستلزمات", "الاكلات", ""], [97, "ITM-042", "المنتجات والأكل والمستلزمات", "الجاروف", ""], [98, "ITM-043", "المنتجات والأكل والمستلزمات", "قصافة بالمبرد", ""], [99, "ITM-044", "المنتجات والأكل والمستلزمات", "القصافة الكبيرة", ""], [100, "ITM-045", "المنتجات والأكل والمستلزمات", "سوفت فود جروفي", ""], [101, "ITM-046", "المنتجات والأكل والمستلزمات", "سوفت فود كاسيتا", ""], [102, "ITM-047", "المنتجات والأكل والمستلزمات", "كيلو دراي فود", ""], [103, "ITM-048", "المنتجات والأكل والمستلزمات", "شامبو حجم صغير", ""], [104, "ITM-049", "المنتجات والأكل والمستلزمات", "شامبو حجم كبير", ""], [105, "ITM-050", "المنتجات والأكل والمستلزمات", "رملة ريست كات", ""], [106, "ITM-051", "المنتجات والأكل والمستلزمات", "رملة اوزي", ""], [107, "ITM-052", "المنتجات والأكل والمستلزمات", "رملة 10 كيلو candy cat", ""], [108, "ITM-053", "المنتجات والأكل والمستلزمات", "سبراي للبيت", ""], [109, "ITM-054", "المنتجات والأكل والمستلزمات", "قطرة اذن حجم صغير", ""], [110, "ITM-055", "المنتجات والأكل والمستلزمات", "شامبو فوم", ""], [111, "ITM-056", "المنتجات والأكل والمستلزمات", "شامبو بودرة دراي", ""], [112, "ITM-057", "المنتجات والأكل والمستلزمات", "الفرشة", ""], [113, "ITM-058", "المنتجات والأكل والمستلزمات", "الطوق", ""], [114, "ITM-059", "المنتجات والأكل والمستلزمات", "المكافاة", ""], [115, "ITM-060", "المنتجات والأكل والمستلزمات", "لعبة القطة", ""], [116, "ITM-078", "المنتجات والأكل والمستلزمات", "ال wire", ""], [117, "ITM-091", "المنتجات والأكل والمستلزمات", "طوق صغير", ""], [118, "ITM-092", "المنتجات والأكل والمستلزمات", "طوق كبير", ""], [119, "ITM-118", "المنتجات والأكل والمستلزمات", "نص كيلو دراي فود", ""], [120, "ITM-119", "المنتجات والأكل والمستلزمات", "ربع كيلو دراي فود", ""]];
+const PRICE_CATEGORIES=[...new Set(PRICE_CATALOG.map(r=>r[2]))];
+const catalogFor=code=>PRICE_CATALOG.find(r=>r[1]===String(code||'').trim().toUpperCase());
+let lastPriceCatalogMigrated=0;
+function organizePriceItems(db){
+ lastPriceCatalogMigrated=0;
+ db.settings=db.settings||{};db.items=db.items||[];
+ if(db.settings.priceCatalogVersion>=1){
+  db.items.forEach(i=>{i.category=i.category||'أخرى';if(i.details==null)i.details=''});
+  return 0}
+ let changed=0;
+ db.items.forEach(i=>{
+  const c=catalogFor(i.code);
+  if(c){
+   if(i.category!==c[2]){i.category=c[2];changed++}
+   if(!i.details||i.details==='—')i.details=c[4];
+   if(i.name!==c[3]&&String(i.name||'').startsWith(c[3]))i.name=c[3];
+   i.sortOrder=c[0];
+  }else{
+   const n=normName(i.name);
+   i.category=(n==='كشف'||n==='الكشف'||n.startsWith('متابعه'))?'الكشف والمتابعة':(i.category||'أخرى');
+   if(i.details==null)i.details='';i.sortOrder=i.sortOrder||9999;
+  }});
+ db.settings.priceCatalogVersion=1;
+ lastPriceCatalogMigrated=changed;
+ return changed}
 let DB=JSON.parse(localStorage.getItem('hpc_demo')||'null')||{
  users:{haidy:{role:'owner',name:'د- هايدي سليم'},admin:{role:'admin',name:'admin'},sally:{role:'doctor',name:'د- سالي طارق'},menna:{role:'doctor',name:'د- منة سعيد'}},
  clients:[{code:'C-1001',name:'عميل تجريبي أ',phone:'+201000000001',nid:'29000000000001'},{code:'C-1002',name:'عميلة تجريبية ب',phone:'+201000000002',nid:'29000000000002'}],
@@ -147,6 +176,7 @@ function normalizeDb(db){
  db.clients=db.clients||[];db.pets=db.pets||[];db.cases=db.cases||[];
  db.vaccinations=db.vaccinations||[];db.items=db.items||[];
  db.invoices=db.invoices||[];db.drawer=db.drawer||[];db.follow=db.follow||[];
+ organizePriceItems(db);
  db.clients.forEach(c=>{c.nid=c.nid||c.nationalId||'';c.nationalId=c.nationalId||c.nid;c.phone=c.phone||'';c.name=c.name||''});
  db.pets.forEach(p=>{p.client=p.client||p.clientCode;p.clientCode=p.clientCode||p.client;p.ownerHistory=p.ownerHistory||[]});
  db.cases.forEach(c=>{c.pet=c.pet||c.petCode;c.petCode=c.petCode||c.pet;
@@ -309,12 +339,33 @@ function nextItemCode(){const used=new Set(DB.items.map(i=>String(i.code||'').to
  while(used.has('ITM-'+String(n).padStart(3,'0')))n++;return 'ITM-'+String(n).padStart(3,'0')}
 function ensureItemCodes(){const seen=new Set();DB.items.forEach(i=>{let c=String(i.code||'').trim().toUpperCase();
  if(!c||seen.has(c))c=nextItemCode();i.code=c;seen.add(c)})}
-function upsertItem(name,price,code){name=String(name||'').trim().replace(/\s+/g,' ');price=Number(price);
+function upsertItem(name,price,code,category,details){name=String(name||'').trim().replace(/\s+/g,' ');price=Number(price);
  const ex=(code&&findItemByCode(code))||findItem(name);
- if(ex){if(isFinite(price)&&price>=0)ex.price=price;if(name&&normName(name)!==normName(ex.code))ex.name=name;return{item:ex,created:false}}
- const item={code:(code&&!findItemByCode(code))?String(code).trim().toUpperCase():nextItemCode(),name,price};
+ if(ex){if(isFinite(price)&&price>=0)ex.price=price;if(name&&normName(name)!==normName(ex.code))ex.name=name;
+  if(category)ex.category=category;if(details!=null&&details!=='')ex.details=details;
+  ex.category=ex.category||'أخرى';if(ex.details==null)ex.details='';
+  return{item:ex,created:false}}
+ const n=normName(name);
+ const item={code:(code&&!findItemByCode(code))?String(code).trim().toUpperCase():nextItemCode(),name,price,
+  category:category||((n==='كشف'||n==='الكشف'||n.startsWith('متابعه'))?'الكشف والمتابعة':'أخرى'),
+  details:details||'',sortOrder:9999};
  DB.items.push(item);return{item,created:true}}
-const itemOptions=()=>DB.items.map(i=>`<option value="${esc(i.code)}" label="${esc(i.name)} — ${i.price} ج"></option><option value="${esc(i.name)}" label="${esc(i.code)} — ${i.price} ج"></option>`).join('');
+const itemCategory=i=>(i&&(i.category||(catalogFor(i.code)||[])[2]))||'أخرى';
+const itemDetails=i=>(i&&(i.details!=null&&i.details!==''?i.details:(catalogFor(i.code)||[])[4]))||'';
+const priceCategories=()=>{const present=[...new Set(DB.items.map(itemCategory))];
+ return [...PRICE_CATEGORIES.filter(c=>present.includes(c)),...present.filter(c=>!PRICE_CATEGORIES.includes(c))]};
+const sortedPriceItems=()=>[...DB.items].sort((a,b)=>{
+ const ca=PRICE_CATEGORIES.indexOf(itemCategory(a)),cb=PRICE_CATEGORIES.indexOf(itemCategory(b));
+ const ka=ca<0?99:ca,kb=cb<0?99:cb;if(ka!==kb)return ka-kb;
+ const oa=a.sortOrder||(catalogFor(a.code)||[9999])[0],ob=b.sortOrder||(catalogFor(b.code)||[9999])[0];
+ if(oa!==ob)return oa-ob;return String(a.code).localeCompare(String(b.code))});
+const itemsInCategory=cat=>sortedPriceItems().filter(i=>!cat||itemCategory(i)===cat);
+const itemOptions=(cat)=>itemsInCategory(cat).map(i=>`<option value="${esc(i.code)}" label="${esc(i.name)} — ${i.price} ج"></option><option value="${esc(i.name)}" label="${esc(i.code)} — ${i.price} ج"></option>`).join('');
+const categoryOptions=(selected,allLabel)=>`${allLabel?`<option value="" ${!selected?'selected':''}>${esc(allLabel)}</option>`:''}`+
+ priceCategories().map(c=>`<option value="${esc(c)}" ${c===selected?'selected':''}>${esc(c)}</option>`).join('');
+const itemSelectOptions=(cat,selected)=>`<option value="">— اختر العنصر —</option>`+
+ itemsInCategory(cat).map(i=>`<option value="${esc(i.code)}" ${i.code===selected?'selected':''}>${esc(i.code)} — ${esc(i.name)} — ${i.price} ج</option>`).join('')+
+ `<option value="__new__" ${selected==='__new__'?'selected':''}>✚ عنصر جديد (اكتب اسمه وسعره)</option>`;
 (function migrate(){normalizeDb(DB);DB.users=DB.users||{};Object.values(DB.users).forEach(u=>delete u.pass);DB.items=DB.items||[];DB.cases=DB.cases||[];DB.vaccinations=DB.vaccinations||[];
  DB.settings=DB.settings||{};if(DB.settings.haidyModeVersion!==3){DB.settings.haidyMode=DB.settings.haidyMode==='full'?'full':'doctor_plus';DB.settings.haidyModeVersion=3}else if(!['full','doctor_plus'].includes(DB.settings.haidyMode))DB.settings.haidyMode='doctor_plus';
  DB.settings.finance=Object.assign({consultPrice:120,consultBase:110,baseSalary:2000},DB.settings.finance||{});
@@ -369,7 +420,7 @@ function show(k,btn){document.querySelectorAll('.tab').forEach(x=>x.classList.ad
  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));btn.classList.add('on');renderAll()}
 /* الحفاظ على بيانات تسجيل الحالة المدخلة عند أي إعادة رسم (فتح السجل، مزامنة…) */
 let clearCaseForm=false;
-const CASE_FORM_IDS=['case-search','case-pet','case-temp','case-w','case-diag','case-visit','case-medstatus','case-next','case-next-type','line-item','line-price','line-qty','paid','method'];
+const CASE_FORM_IDS=['case-search','case-pet','case-temp','case-w','case-diag','case-visit','case-medstatus','case-next','case-next-type','line-cat','line-item','line-new-name','line-details','line-price','line-qty','paid','method'];
 function snapshotCaseForm(){if(clearCaseForm){clearCaseForm=false;return null}
  const o={};let any=false;
  CASE_FORM_IDS.forEach(id=>{const el=document.getElementById(id);if(el){o[id]=el.value;any=true}});
@@ -377,7 +428,10 @@ function snapshotCaseForm(){if(clearCaseForm){clearCaseForm=false;return null}
  return any?o:null}
 function restoreCaseForm(o){if(!o)return;
  CASE_FORM_IDS.forEach(id=>{const el=document.getElementById(id);
-  if(el&&o[id]!=null)el.value=o[id]});
+  if(el&&o[id]!=null)el.value=o[id];
+  if(id==='line-cat')populateLineItems(o['line-item'])});
+ const nn=document.getElementById('line-new-name');
+ if(nn)nn.classList.toggle('hidden',o['line-item']!=='__new__');
  const sel=document.getElementById('case-pet');
  if(sel&&o['case-pet']&&pet(o['case-pet'])){sel.value=o['case-pet'];selectedPet=o['case-pet'];casePetChanged()}
  const btn=document.getElementById('case-examined-btn');if(btn&&o.__examined)btn.textContent=o.__examined}
@@ -570,11 +624,14 @@ function caseTab(){if(!selectedPet||!pet(selectedPet))selectedPet=DB.pets[0]?.co
  <p class="mut">سعر الكشف ${finSettings().consultPrice} ج عن كل حالة. المتابعة مجانًا أثناء العلاج حتى التعافي وإغلاق الحالة المرضية (اختر «مغلقة بالتعافي» عند آخر متابعة). وتُغلق الحالة المرضية المفتوحة تلقائيًا بالتعافي إذا مرّ 7 أيام على آخر كشف، دون إلغاء أي متابعة أو تطعيم مجدول.</p>
  <label>تطعيم / متابعة قادمة:</label><input id="case-next" type="date"><input id="case-next-type" placeholder="نوع التطعيم/الجرعة">
  <h3>بنود الحساب</h3>
- <input id="line-item" list="items-list" placeholder="اكتب كود العنصر (ITM-001) أو اسمه" autocomplete="off" oninput="suggestPrice('line-item','line-price')" style="width:320px">
+ <label>القسم:</label><select id="line-cat" onchange="lineCategoryChanged()" style="width:240px">${categoryOptions('','كل الأقسام')}</select>
+ <label>العنصر:</label><select id="line-item" onchange="lineItemChanged()" style="width:340px">${itemSelectOptions('')}</select>
+ <input id="line-new-name" class="hidden" placeholder="اسم العنصر الجديد" style="width:240px"><br>
+ <label>التفاصيل:</label><input id="line-details" placeholder="تفاصيل العنصر — تظهر من السيستم وقابلة للكتابة والتعديل" style="width:340px">
+ <label>السعر:</label><input id="line-price" type="number" min="0" step="any" placeholder="السعر تلقائيًا من السيستم" style="width:150px">
+ <label>الكمية:</label><input id="line-qty" type="number" value="1" min="1" style="width:70px"><button onclick="addLine()">إضافة بند</button>
  <datalist id="items-list">${itemOptions()}</datalist>
- <input id="line-price" type="number" min="0" step="any" placeholder="السعر">
- <input id="line-qty" type="number" value="1" min="1" style="width:70px"><button onclick="addLine()">إضافة بند</button>
- <p class="mut">ابحث بالكود أو الاسم؛ سيُعبَّأ آخر سعر قابلًا للتعديل قبل الإضافة، والعنصر الجديد يأخذ كودًا تلقائيًا ولا يتكرر.
+ <p class="mut">اختار القسم الأول ثم العنصر؛ التفاصيل والسعر يتحطوا تلقائيًا من السيستم وقابلين للتعديل بمرونة قبل الإضافة. والعنصر الجديد يأخذ كودًا تلقائيًا ويتحفظ في قسمه ولا يتكرر.
  بنود الحساب قابلة للتعديل والحذف ما دامت الفاتورة لم تُصدر نهائيًا (في السلة أو كمسودة)؛ بعد الإصدار تُقفل عن الدكتور ولا يعدّلها إلا الصلاحيات الكاملة.</p>
  <div id="cart"></div><label>المدفوع:</label><input id="paid" type="number">
  <select id="method"><option>كاش</option><option>InstaPay</option><option>Vodafone Cash</option><option>POS (لاحقًا)</option></select>
@@ -583,39 +640,64 @@ function caseTab(){if(!selectedPet||!pet(selectedPet))selectedPet=DB.pets[0]?.co
  </div>`;drawCart();casePetChanged()}
 function suggestPrice(nameId,priceId){const ex=findItem(val(nameId));if(ex)document.getElementById(priceId).value=ex.price;return ex}
 function refreshItemLists(){document.querySelectorAll('#items-list,#items-list2').forEach(d=>d.innerHTML=itemOptions())}
+function populateLineItems(selected){const sel=document.getElementById('line-item');if(!sel)return;
+ sel.innerHTML=itemSelectOptions(val('line-cat'),selected||sel.value)}
+function lineCategoryChanged(){populateLineItems('');lineItemChanged()}
+function lineItemChanged(){const code=val('line-item');
+ const nn=document.getElementById('line-new-name');
+ if(nn)nn.classList.toggle('hidden',code!=='__new__');
+ const ex=code&&code!=='__new__'?findItemByCode(code):null;
+ if(ex){document.getElementById('line-price').value=ex.price;
+  document.getElementById('line-details').value=itemDetails(ex)}
+ else if(code==='__new__'){document.getElementById('line-price').value='';
+  document.getElementById('line-details').value=''}}
 function caseVisitChanged(){const v=val('case-visit');
  if(v==='followup'&&!cart.some(isFollowupLine))addFollowupLine();
  if(v==='consult'&&!cart.some(isConsultLine))addConsultLine()}
 function addConsultLine(){if(!canEditData())return alert('لا صلاحية لهذا التعديل');
  const fin=finSettings();const{item}=upsertItem('كشف',fin.consultPrice);
- cart.push({code:item.code,name:item.name,price:fin.consultPrice,qty:1});
+ cart.push({code:item.code,name:item.name,category:itemCategory(item),details:itemDetails(item),price:fin.consultPrice,qty:1});
  save();refreshItemLists();items();drawCart()}
 function addFollowupLine(){if(!canEditData())return alert('لا صلاحية لهذا التعديل');
  const{item}=upsertItem('متابعة (أثناء العلاج)',0);
- cart.push({code:item.code,name:item.name,price:0,qty:1});
+ cart.push({code:item.code,name:item.name,category:itemCategory(item),details:itemDetails(item),price:0,qty:1});
  save();refreshItemLists();items();drawCart()}
 function addLine(){if(!canEditData())return alert('لا صلاحية: لا يمكن تسجيل بنود حساب');
- const q=val('line-item');if(!q)return alert('اكتب كود العنصر أو اسمه');
- const existing=findItem(q);const price=val('line-price')!==''?+val('line-price'):(existing?existing.price:NaN);
+ const code=val('line-item');if(!code)return alert('اختار القسم ثم العنصر');
+ const existing=code==='__new__'?null:findItemByCode(code);
+ const name=existing?existing.name:val('line-new-name');
+ if(!name)return alert('اكتب اسم العنصر الجديد');
+ const price=val('line-price')!==''?+val('line-price'):(existing?existing.price:NaN);
  if(!(isFinite(price)&&price>=0))return alert('اكتب سعر العنصر (المتابعة أثناء العلاج 0 ج)');
- const{item}=existing?upsertItem(existing.name,price,existing.code):upsertItem(q,price);
- cart.push({code:item.code,name:item.name,price,qty:+val('line-qty')||1});
+ const details=val('line-details');
+ const category=existing?itemCategory(existing):(val('line-cat')||'أخرى');
+ /* تعديل السعر هنا يحدّث آخر سعر للعنصر بمرونة، أما تفاصيل البند فتخص هذه الحالة
+    ولا تستبدل تفاصيل العنصر الأصلية في قائمة الأسعار إلا لعنصر جديد. */
+ const{item}=existing?upsertItem(existing.name,price,existing.code)
+                     :upsertItem(name,price,null,category,details);
+ cart.push({code:item.code,name:item.name,category:itemCategory(item),details,price,qty:+val('line-qty')||1});
  save();refreshItemLists();items();drawCart();
- document.getElementById('line-item').value='';document.getElementById('line-price').value='';document.getElementById('line-qty').value=1}
+ document.getElementById('line-item').value='';document.getElementById('line-new-name').value='';
+ document.getElementById('line-new-name').classList.add('hidden');
+ document.getElementById('line-details').value='';
+ document.getElementById('line-price').value='';document.getElementById('line-qty').value=1}
 function updateCart(i,field,value){if(!canEditData())return;const l=cart[i];if(!l)return;
- if(field==='item'){const ex=findItem(value);if(ex){l.code=ex.code;l.name=ex.name;l.price=ex.price}
-  else{const{item}=upsertItem(value,l.price);l.code=item.code;l.name=item.name}save();refreshItemLists();items()}
+ if(field==='item'){const ex=findItem(value);if(ex){l.code=ex.code;l.name=ex.name;l.price=ex.price;l.category=itemCategory(ex);l.details=itemDetails(ex)}
+  else{const{item}=upsertItem(value,l.price,null,l.category,l.details);l.code=item.code;l.name=item.name;l.category=itemCategory(item)}save();refreshItemLists();items()}
+ if(field==='details')l.details=value;
  if(field==='price')l.price=+value||0;
  if(field==='qty')l.qty=Math.max(1,+value||1);
  drawCart()}
 function removeCart(i){if(!canEditData())return;cart.splice(i,1);drawCart()}
 function drawCart(){const t=cart.reduce((s,l)=>s+l.price*l.qty,0);const el=document.getElementById('cart');if(!el)return;
- el.innerHTML=`<table><tr><th>الكود</th><th>البند (قابل للتعديل قبل الإصدار)</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th><th></th></tr>
+ el.innerHTML=`<table><tr><th>الكود</th><th>القسم</th><th>البند (قابل للتعديل قبل الإصدار)</th><th>التفاصيل</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th><th></th></tr>
  ${cart.map((l,i)=>`<tr><td><code class="itm">${esc(l.code||'')}</code></td>
+ <td>${esc(l.category||itemCategory(findItemByCode(l.code)))}</td>
  <td><input value="${esc(l.name)}" list="items-list" onchange="updateCart(${i},'item',this.value)" style="width:200px"></td>
+ <td><input value="${esc(l.details||'')}" placeholder="التفاصيل" onchange="updateCart(${i},'details',this.value)" style="width:180px"></td>
  <td><input type="number" min="0" step="any" value="${l.price}" onchange="updateCart(${i},'price',this.value)" style="width:90px"></td>
  <td><input type="number" min="1" value="${l.qty}" onchange="updateCart(${i},'qty',this.value)" style="width:70px"></td>
- <td>${l.price*l.qty}</td><td><button class="red" onclick="removeCart(${i})">حذف</button></td></tr>`).join('')||'<tr><td colspan=6>لا بنود بعد</td></tr>'}</table><h3>الإجمالي: ${money(t)}</h3>`;
+ <td>${l.price*l.qty}</td><td><button class="red" onclick="removeCart(${i})">حذف</button></td></tr>`).join('')||'<tr><td colspan=8>لا بنود بعد</td></tr>'}</table><h3>الإجمالي: ${money(t)}</h3>`;
  const p=document.getElementById('paid');if(p)p.value=t}
 function readTempWeight(tempId,weightId){const temp=val(tempId),weight=val(weightId);
  if(temp!==''&&!(Number(temp)>=30&&Number(temp)<=45))return{error:'درجة حرارة غير منطقية (٣٠–٤٥ °م)'};
@@ -676,6 +758,7 @@ function openInvoiceEditor(no){const i=DB.invoices.find(x=>x.no==no);
 function syncEditorLines(){document.querySelectorAll('.edit-line').forEach((row,x)=>{
  if(!editingLines[x])return;
  editingLines[x].item=row.querySelector('.el-item').value.trim();
+ const det=row.querySelector('.el-details');if(det)editingLines[x].details=det.value.trim();
  editingLines[x].price=+row.querySelector('.el-price').value||0;
  editingLines[x].qty=Math.max(1,+row.querySelector('.el-qty').value||1)})}
 function renderInvoiceEditor(){const el=document.getElementById('inv-editor');if(!el)return;
@@ -685,15 +768,20 @@ function renderInvoiceEditor(){const el=document.getElementById('inv-editor');if
  el.innerHTML=`<div class="card"><h3>تعديل بنود ${isIssued(i)?'الفاتورة الصادرة (صلاحيات كاملة)':'المسودة'} — ${esc(i.no)}</h3>
  <p class="mut">الحالة: ${esc(pet(i.pet)?.name||i.pet)} (${esc(i.pet)}) · الطبيب: ${esc(DB.users[i.doctor]?.name||i.doctor)}</p>
  <datalist id="items-list3">${itemOptions()}</datalist>
- <table><tr><th>الكود</th><th>البند (ابحث بالكود أو الاسم)</th><th>السعر</th><th>الكمية</th><th></th></tr>
+ <table><tr><th>الكود</th><th>القسم</th><th>البند (ابحث بالكود أو الاسم)</th><th>التفاصيل</th><th>السعر</th><th>الكمية</th><th></th></tr>
  ${editingLines.map((l,x)=>`<tr class="edit-line"><td><code class="itm">${esc(l.code||'—')}</code></td>
+ <td>${esc(l.category||itemCategory(findItemByCode(l.code)))}</td>
  <td><input class="el-item" value="${esc(l.name)}" list="items-list3" style="width:220px"></td>
+ <td><input class="el-details" value="${esc(l.details||'')}" placeholder="التفاصيل" style="width:180px"></td>
  <td><input class="el-price" type="number" min="0" step="any" value="${l.price}" style="width:90px"></td>
  <td><input class="el-qty" type="number" min="1" value="${l.qty}" style="width:70px"></td>
  <td><button class="red" onclick="removeEditorLine(${x})">حذف</button></td></tr>`).join('')}</table>
- <input id="el-new" list="items-list3" placeholder="بند جديد بالكود أو الاسم" style="width:280px">
- <input id="el-new-price" type="number" min="0" step="any" placeholder="السعر">
- <input id="el-new-qty" type="number" min="1" value="1" style="width:70px">
+ <label>القسم:</label><select id="el-cat" onchange="editorCategoryChanged()" style="width:220px">${categoryOptions('','كل الأقسام')}</select>
+ <label>العنصر:</label><select id="el-new" onchange="editorItemChanged()" style="width:320px">${itemSelectOptions('')}</select>
+ <input id="el-new-name" class="hidden" placeholder="اسم العنصر الجديد" style="width:220px"><br>
+ <label>التفاصيل:</label><input id="el-new-details" placeholder="تفاصيل العنصر — من السيستم وقابلة للتعديل" style="width:320px">
+ <label>السعر:</label><input id="el-new-price" type="number" min="0" step="any" placeholder="السعر تلقائيًا" style="width:130px">
+ <label>الكمية:</label><input id="el-new-qty" type="number" min="1" value="1" style="width:70px">
  <button onclick="addEditorLine()">إضافة بند</button>
  <p>الإجمالي الحالي للبنود: <b>${money(total)}</b></p>
  <label>المدفوع:</label><input id="el-paid" type="number" value="${i.paid}">
@@ -703,11 +791,25 @@ function renderInvoiceEditor(){const el=document.getElementById('inv-editor');if
  <textarea id="el-diag" placeholder="التشخيص والعلاج" style="width:95%">${esc(i.diag||'')}</textarea><br>
  <button class="green" onclick="saveInvoiceEdit()">حفظ تعديل البنود</button>
  <button class="alt" onclick="editingInvoiceNo=null;editingLines=null;renderInvoiceEditor()">إلغاء</button></div>`}
-function addEditorLine(){syncEditorLines();const q=val('el-new');if(!q)return alert('اكتب كود البند أو اسمه');
- const ex=findItem(q);const price=val('el-new-price')!==''?+val('el-new-price'):(ex?ex.price:NaN);
+function editorCategoryChanged(){const sel=document.getElementById('el-new');if(!sel)return;
+ sel.innerHTML=itemSelectOptions(val('el-cat'),'');editorItemChanged()}
+function editorItemChanged(){const code=val('el-new');
+ const nn=document.getElementById('el-new-name');
+ if(nn)nn.classList.toggle('hidden',code!=='__new__');
+ const ex=code&&code!=='__new__'?findItemByCode(code):null;
+ if(ex){document.getElementById('el-new-price').value=ex.price;
+  document.getElementById('el-new-details').value=itemDetails(ex)}
+ else if(code==='__new__'){document.getElementById('el-new-price').value='';
+  document.getElementById('el-new-details').value=''}}
+function addEditorLine(){syncEditorLines();const code=val('el-new');if(!code)return alert('اختار القسم ثم العنصر');
+ const ex=code==='__new__'?null:findItemByCode(code);
+ const name=ex?ex.name:val('el-new-name');if(!name)return alert('اكتب اسم العنصر الجديد');
+ const price=val('el-new-price')!==''?+val('el-new-price'):(ex?ex.price:NaN);
  if(!(isFinite(price)&&price>=0))return alert('اكتب سعر البند (المتابعة 0 ج)');
- const{item}=ex?upsertItem(ex.name,price,ex.code):upsertItem(q,price);
- editingLines.push({code:item.code,name:item.name,price,qty:+val('el-new-qty')||1,item:item.name});
+ const details=val('el-new-details');
+ const{item}=ex?upsertItem(ex.name,price,ex.code)
+               :upsertItem(name,price,null,val('el-cat')||'أخرى',details);
+ editingLines.push({code:item.code,name:item.name,category:itemCategory(item),details,price,qty:+val('el-new-qty')||1,item:item.name});
  save();renderInvoiceEditor()}
 function removeEditorLine(x){syncEditorLines();editingLines.splice(x,1);renderInvoiceEditor()}
 function saveInvoiceEdit(){const i=DB.invoices.find(x=>x.no===editingInvoiceNo);
@@ -716,8 +818,9 @@ function saveInvoiceEdit(){const i=DB.invoices.find(x=>x.no===editingInvoiceNo);
  if(!editingLines.length)return alert('يجب بقاء بند واحد على الأقل');
  const lines=[];
  for(const l of editingLines){const q=(l.item||l.name||'').trim();if(!q||!(isFinite(l.price)&&l.price>=0))return alert('كل بند يحتاج اسمًا/كودًا وسعرًا (المتابعة 0 ج)');
-  const ex=findItem(q);const{item}=ex?upsertItem(ex.name,l.price,ex.code):upsertItem(q,l.price);
-  lines.push({code:item.code,name:item.name,price:l.price,qty:l.qty})}
+  const ex=findItem(q);const{item}=ex?upsertItem(ex.name,l.price,ex.code)
+                                   :upsertItem(q,l.price,null,l.category,l.details);
+  lines.push({code:item.code,name:item.name,category:itemCategory(item),details:l.details||'',price:l.price,qty:l.qty})}
  const tw=readTempWeight('el-temp','el-weight');if(tw.error)return alert(tw.error);
  i.lines=lines;i.total=lines.reduce((s,l)=>s+l.price*l.qty,0);
  i.paid=+val('el-paid')||0;i.method=val('el-method');i.diag=val('el-diag');
@@ -747,7 +850,7 @@ function printInv(no){const i=DB.invoices.find(x=>x.no==no);if(!i||!canSeeFinanc
  <p>33 - ش. البلبيسي - نزلة كوبري الصاغة - بجوار بنزينة الغاز - حسن صالح - الزقازيق · واتساب +201111827063</p>
  <h3>فاتورة ${i.no}</h3><p>التاريخ: ${i.date} ${i.time} · الحالة: ${esc(p.name)} (${esc(i.pet)}) · صاحب الحالة: ${esc(c.name)} (${esc(i.client)}) · واتساب: ${esc(fmtPhone(c.phone)||'—')}</p>
  <p>🌡 درجة الحرارة: ${i.temp!==''&&i.temp!=null?esc(i.temp)+' °م':'—'} · ⚖ الوزن: ${i.weight!==''&&i.weight!=null?esc(i.weight)+' كجم':'—'}${i.diag?' · التشخيص: '+esc(i.diag):''}</p>
- <table><tr><th>الكود</th><th>البند</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th></tr>${i.lines.map(l=>`<tr><td>${esc(l.code||'')}</td><td>${esc(l.name)}</td><td>${l.price}</td><td>${l.qty}</td><td>${l.price*l.qty}</td></tr>`).join('')}</table>
+ <table><tr><th>الكود</th><th>القسم</th><th>البند</th><th>التفاصيل</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th></tr>${i.lines.map(l=>`<tr><td>${esc(l.code||'')}</td><td>${esc(l.category||itemCategory(findItemByCode(l.code)))}</td><td>${esc(l.name)}</td><td>${esc(l.details||'—')}</td><td>${l.price}</td><td>${l.qty}</td><td>${l.price*l.qty}</td></tr>`).join('')}</table>
  <h3>الإجمالي: ${money(i.total)} · المدفوع: ${money(i.paid)} (${i.method}) · المتبقي: ${money(i.total-i.paid)}</h3>
  <p class="mut">فاتورة عادية غير ضريبية. اسم الملف: ${i.no}.pdf</p>`;
  document.title=i.no;window.print()}
@@ -786,12 +889,19 @@ function follow(){const rows=DB.follow.map((f,x)=>{const p=pet(f.pet),c=p?client
 function markFollow(x){if(!canEditData())return alert('لا صلاحية لهذا التعديل');
  if(isMonthClosed(DB.follow[x].date)&&!isFullAdmin())return alert('هذا الشهر مغلق، ولا يعدّله إلا الصلاحيات الكاملة');
  DB.follow[x].done=true;renderAll()}
-function itemsRows(q){q=(q||'').trim();
- return DB.items.filter(i=>!q||String(i.code).toLowerCase().includes(q.toLowerCase())||normName(i.name).includes(normName(q)))
- .map(i=>canEditPrices()
-  ?`<tr><td><code class="itm">${esc(i.code)}</code></td><td>${esc(i.name)}</td><td style="cursor:pointer" title="اضغط لتعديل سعر ${esc(i.name)}" onclick="editItemPrice('${esc(i.code)}')">${money(i.price)} <span class="mut">✎ اضغط للتعديل</span></td><td><button class="red" onclick="deleteItem('${esc(i.code)}')">حذف</button></td></tr>`
-  :`<tr><td><code class="itm">${esc(i.code)}</code></td><td>${esc(i.name)}</td><td>${money(i.price)}</td><td></td></tr>`).join('')
- ||'<tr><td colspan=4>لا عناصر مطابقة</td></tr>'}
+let itemsCatFilter='',itemsSearchQ='';
+function itemsRows(q,cat){q=(q||'').trim();cat=cat||'';
+ const rows=sortedPriceItems().filter(i=>(!cat||itemCategory(i)===cat)&&
+  (!q||String(i.code).toLowerCase().includes(q.toLowerCase())||
+   normName(i.name).includes(normName(q))||normName(itemCategory(i)).includes(normName(q))||
+   normName(itemDetails(i)).includes(normName(q))));
+ return rows.map((i,x)=>`<tr><td>${x+1}</td><td><code class="itm">${esc(i.code)}</code></td>
+  <td>${esc(itemCategory(i))}</td><td>${esc(i.name)}</td><td>${esc(itemDetails(i)||'—')}</td>
+  ${canEditPrices()
+   ?`<td style="cursor:pointer" title="اضغط لتعديل سعر ${esc(i.name)}" onclick="editItemPrice('${esc(i.code)}')">${money(i.price)} <span class="mut">✎</span></td>
+     <td><button onclick="editItemForm('${esc(i.code)}')">تعديل</button><button class="red" onclick="deleteItem('${esc(i.code)}')">حذف</button></td>`
+   :`<td>${money(i.price)}</td><td></td>`}</tr>`).join('')
+ ||'<tr><td colspan=7>لا عناصر مطابقة</td></tr>'}
 function editItemPrice(code){if(!canEditPrices())return alert('لا صلاحية لتعديل الأسعار');
  const item=findItemByCode(code);if(!item)return;
  const v=prompt('سعر «'+item.name+'» ('+item.code+') الحالي: '+item.price+' ج\nاكتب السعر الجديد:',item.price);
@@ -799,36 +909,150 @@ function editItemPrice(code){if(!canEditPrices())return alert('لا صلاحية
  const price=Number(String(v).trim());
  if(!(isFinite(price)&&price>=0))return alert('اكتب سعرًا صحيحًا صفرًا أو أكثر');
  item.price=price;
- if(normName(item.name)==='كشف'){DB.settings=DB.settings||{};DB.settings.finance=Object.assign({},finSettings(),{consultPrice:price})}
+ if(normName(item.name)==='كشف'||normName(item.name)==='الكشف'){DB.settings=DB.settings||{};DB.settings.finance=Object.assign({},finSettings(),{consultPrice:price})}
  save();renderAll();alert('تم تعديل سعر «'+item.name+'» إلى '+money(price))}
 function deleteItem(code){if(!canEditPrices())return alert('لا صلاحية لحذف عناصر الأسعار');
  const item=findItemByCode(code);if(!item)return;
- if(normName(item.name)==='كشف'||normName(item.name)===normName('متابعة (أثناء العلاج)'))
+ if(normName(item.name)==='كشف'||normName(item.name)==='الكشف'||normName(item.name)===normName('متابعة (أثناء العلاج)'))
   return alert('عنصر «'+item.name+'» أساسي لحساب الفواتير ولا يُحذف؛ عدّل سعره بدلًا من حذفه');
  if(!confirm('حذف عنصر «'+item.name+'» ('+item.code+') من قائمة الأسعار نهائيًا؟\nالفواتير السابقة لا تتأثر.'))return;
  DB.items=DB.items.filter(i=>i.code!==item.code);
  save();renderAll();alert('تم حذف عنصر «'+item.name+'» من قائمة الأسعار')}
-function filterItems(q){const el=document.getElementById('items-rows');if(el)el.innerHTML=itemsRows(q)}
-function items(){document.getElementById('tab-items').innerHTML=`<div class="card"><h2>العناصر والأسعار المرنة</h2>
- <p class="mut">لكل بند كود تلقائي (ITM-001...). ابحث أو أدخل بالكود أو الاسم هنا وفي تسجيل الحالة؛ العنصر السابق يُعبَّأ آخر سعر له قابلًا للتعديل، ولا يُضاف مرتين حتى لو اختلف الهمز أو التاء المربوطة أو المسافات.
+function filterItems(){const qEl=document.getElementById('items-search'),cEl=document.getElementById('items-cat-filter');
+ if(qEl)itemsSearchQ=qEl.value;if(cEl)itemsCatFilter=cEl.value;
+ const el=document.getElementById('items-rows');if(el)el.innerHTML=itemsRows(itemsSearchQ,itemsCatFilter)}
+function suggestItemForm(){const ex=findItem(val('it-name'));if(!ex)return;
+ document.getElementById('it-price').value=ex.price;
+ document.getElementById('it-details').value=itemDetails(ex);
+ const cat=document.getElementById('it-cat');if(cat)cat.value=itemCategory(ex);
+ const nc=document.getElementById('it-new-cat');if(nc)nc.classList.add('hidden')}
+function itemCatChanged(){const nc=document.getElementById('it-new-cat');
+ if(nc)nc.classList.toggle('hidden',val('it-cat')!=='__newcat__')}
+function editItemForm(code){if(!canEditPrices())return alert('لا صلاحية لتعديل الأسعار');
+ const item=findItemByCode(code);if(!item)return;
+ document.getElementById('it-cat').value=itemCategory(item);itemCatChanged();
+ document.getElementById('it-name').value=item.name;
+ document.getElementById('it-details').value=itemDetails(item);
+ document.getElementById('it-price').value=item.price;
+ document.getElementById('it-name').focus();
+ window.scrollTo({top:0,behavior:'smooth'})}
+function items(){document.getElementById('tab-items').innerHTML=`<div class="card"><h2>الأصناف والأسعار المنظمة بالأقسام</h2>
+ <p class="mut">القائمة منظمة في ${priceCategories().length} قسمًا و${DB.items.length} صنفًا، وكل حاجة في خليتها: م | الكود | القسم | العنصر | التفاصيل | السعر.
+ في تسجيل الحالة اختار القسم الأول ثم العنصر، والتفاصيل والسعر يتحطوا تلقائيًا من السيستم وقابلين للتعديل بمرونة.
  ${isReducedHaidy()?'<b>وضعك الحالي: صلاحيات الدكتورات كاملة + عرض كافة البيانات والتقارير، وقائمة الأسعار تعديلها مسموح لك بالكامل.</b>':''}
- ${canEditPrices()?'<b>اضغط على سعر أي عنصر في القائمة مباشرة لتعديله، ويمكنك إضافة عناصر جديدة أو حذف عناصر من القائمة.</b>':''}</p>
- ${canEditPrices()?`<input id="it-name" list="items-list2" placeholder="كود العنصر (ITM-001) أو اسمه — الجديد يأخذ كودًا تلقائيًا" autocomplete="off" oninput="suggestPrice('it-name','it-price')" style="width:360px">
- <datalist id="items-list2">${itemOptions()}</datalist>
- <input id="it-price" type="number" min="0" step="any" placeholder="السعر"><button onclick="addItem()">حفظ / تحديث العنصر</button><br>`:''}
- <input placeholder="بحث في القائمة بالكود أو الاسم" style="width:320px" oninput="filterItems(this.value)">
- <table><tr><th>الكود</th><th>العنصر</th><th>آخر سعر</th><th></th></tr><tbody id="items-rows">${itemsRows('')}</tbody></table>
- <button class="alt" onclick="exportPrices()">تصدير قائمة العناصر CSV (بالكود)</button>
- <p class="mut">الأسعار محفوظة في قاعدة السحابة وقابلة للتعديل من هنا مباشرة.</p></div>`}
+ ${canEditPrices()?'<b>اضغط على سعر أي عنصر لتعديله، أو «تعديل» لتغيير قسمه وتفاصيله وسعره، ويمكنك إضافة عناصر جديدة أو حذف عناصر.</b>':''}</p>
+ ${canEditPrices()?`<label>القسم:</label><select id="it-cat" onchange="itemCatChanged()" style="width:240px">${categoryOptions('')}<option value="__newcat__">✚ قسم جديد…</option></select>
+ <input id="it-new-cat" class="hidden" placeholder="اسم القسم الجديد" style="width:200px">
+ <label>العنصر:</label><input id="it-name" list="items-list2" placeholder="اسم العنصر أو كوده (ITM-001)" autocomplete="off" oninput="suggestItemForm()" style="width:300px">
+ <datalist id="items-list2">${itemOptions()}</datalist><br>
+ <label>التفاصيل:</label><input id="it-details" placeholder="تفاصيل العنصر" style="width:320px">
+ <label>السعر:</label><input id="it-price" type="number" min="0" step="any" placeholder="السعر" style="width:130px">
+ <button onclick="addItem()">حفظ / تحديث العنصر</button><br>`:''}
+ <label>عرض قسم:</label><select id="items-cat-filter" onchange="filterItems()" style="width:240px">${categoryOptions(itemsCatFilter,'كل الأقسام')}</select>
+ <input id="items-search" placeholder="بحث بالكود أو العنصر أو القسم أو التفاصيل" value="${esc(itemsSearchQ)}" style="width:320px" oninput="filterItems()">
+ <table><tr><th>م</th><th>الكود</th><th>القسم</th><th>العنصر</th><th>التفاصيل</th><th>السعر (ج.م)</th><th></th></tr><tbody id="items-rows">${itemsRows(itemsSearchQ,itemsCatFilter)}</tbody></table>
+ <button class="alt" onclick="exportPrices()">⬇ تحميل شيت الأسعار المنظم Excel</button>
+ <p class="mut">الشيت المحمّل بنفس التنظيم: م | الكود | القسم | العنصر | التفاصيل | السعر (ج.م)، مرتبًا بالأقسام. والأسعار محفوظة في قاعدة السحابة وقابلة للتعديل من هنا مباشرة.</p></div>`}
 function addItem(){if(!canEditPrices())return alert('لا صلاحية لتعديل الأسعار');
  const q=val('it-name'),price=+val('it-price');
- if(!q)return alert('اكتب كود العنصر أو اسمه');if(!(isFinite(price)&&price>=0&&val('it-price')!==''))return alert('اكتب سعر العنصر (المتابعة أثناء العلاج 0 ج)');
+ if(!q)return alert('اكتب اسم العنصر أو كوده');
+ if(!(isFinite(price)&&price>=0&&val('it-price')!==''))return alert('اكتب سعر العنصر (المتابعة أثناء العلاج 0 ج)');
+ let category=val('it-cat');
+ if(category==='__newcat__'){category=val('it-new-cat');if(!category)return alert('اكتب اسم القسم الجديد')}
+ const details=val('it-details');
  const ex=findItem(q);
- const{item,created}=ex?upsertItem(ex.name,price,ex.code):upsertItem(q,price);
+ const{item,created}=ex?upsertItem(ex.name,price,ex.code,category,details)
+                        :upsertItem(q,price,null,category,details);
+ if(ex&&details==='')item.details='';
  save();renderAll();
- alert((created?'تمت إضافة العنصر بكود '+item.code+': ':'تم تحديث آخر سعر للعنصر '+item.code+': ')+item.name)}
-function exportPrices(){const csv='الكود,العنصر,السعر\n'+DB.items.map(i=>`${i.code},"${String(i.name).replaceAll('"','""')}",${i.price}`).join('\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='hpc-price-list.csv';a.click()}
+ alert((created?'تمت إضافة العنصر بكود '+item.code+' في قسم «'+itemCategory(item)+'»: '
+              :'تم تحديث العنصر '+item.code+' في قسم «'+itemCategory(item)+'»: ')+item.name)}
+/* ===== تحميل شيت الأسعار Excel (.xlsx) بنفس التنظيم، بدون مكتبات خارجية ===== */
+const _crcTable=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function _crc32(bytes){let c=0xFFFFFFFF;for(const b of bytes)c=_crcTable[(c^b)&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function _zipStore(files){const enc=new TextEncoder();const chunks=[];const central=[];let offset=0;
+ const u16=n=>[n&255,(n>>>8)&255],u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+ for(const [name,text] of files){const nameB=enc.encode(name),data=enc.encode(text),crc=_crc32(data);
+  const head=new Uint8Array([0x50,0x4B,3,4,...u16(20),...u16(0x800),...u16(0),...u16(0),...u16(0x21),
+   ...u32(crc),...u32(data.length),...u32(data.length),...u16(nameB.length),...u16(0)]);
+  chunks.push(head,nameB,data);
+  central.push(new Uint8Array([0x50,0x4B,1,2,...u16(20),...u16(20),...u16(0x800),...u16(0),...u16(0),...u16(0x21),
+   ...u32(crc),...u32(data.length),...u32(data.length),...u16(nameB.length),...u16(0),...u16(0),...u16(0),...u16(0),
+   ...u32(0),...u32(offset)]),nameB);
+  offset+=head.length+nameB.length+data.length}
+ const centralSize=central.reduce((a,c)=>a+c.length,0);
+ const end=new Uint8Array([0x50,0x4B,5,6,...u16(0),...u16(0),...u16(files.length),...u16(files.length),
+  ...u32(centralSize),...u32(offset),...u16(0)]);
+ const all=[...chunks,...central,end];const out=new Uint8Array(all.reduce((a,c)=>a+c.length,0));
+ let pos=0;for(const c of all){out.set(c,pos);pos+=c.length}return out}
+function buildPriceWorkbook(){
+ const rows=sortedPriceItems();const cats=priceCategories();
+ const xe=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+ const cell=(ref,val,style)=>typeof val==='number'
+  ?`<c r="${ref}" s="${style}"><v>${val}</v></c>`
+  :`<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${xe(val)}</t></is></c>`;
+ const cols=['A','B','C','D','E','F'];
+ const titleRows=[
+  ['عيادة HPC البيطرية — د- هايدي سليم',1,26],
+  ["Healthy Pet's Clinic — قائمة الأسعار",2,20],
+  ['العنوان: 33 - ش. البلبيسي - نزلة كوبري الصاغة - بجوار بنزينة الغاز - حسن صالح - الزقازيق، محافظة الشرقية    |    واتساب: ‎+201111827063',2,18],
+  [`عدد الأصناف: ${rows.length} صنفًا في ${cats.length} قسمًا    |    الأسعار بالجنيه المصري    |    آخر تحديث: ${todayStr()}`,2,18]];
+ let sheetRows=titleRows.map((t,i)=>`<row r="${i+1}" ht="${t[2]}" customHeight="1">${cell('A'+(i+1),t[0],t[1])}</row>`).join('');
+ const header=['م','الكود','القسم','العنصر','التفاصيل','السعر (ج.م)'];
+ sheetRows+=`<row r="5" ht="24" customHeight="1">${header.map((h,i)=>cell(cols[i]+'5',h,3)).join('')}</row>`;
+ rows.forEach((it,x)=>{const r=x+6;
+  const vals=[x+1,it.code,itemCategory(it),it.name,itemDetails(it)||'—',Number(it.price)||0];
+  sheetRows+=`<row r="${r}">${vals.map((v,i)=>cell(cols[i]+r,v,i===3||i===4?4:5)).join('')}</row>`});
+ const lastRow=rows.length+5;
+ const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="5" topLeftCell="A6" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A6" sqref="A6"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="18"/>
+<cols><col min="1" max="1" width="7" customWidth="1"/><col min="2" max="2" width="13" customWidth="1"/><col min="3" max="3" width="30" customWidth="1"/><col min="4" max="4" width="46" customWidth="1"/><col min="5" max="5" width="42" customWidth="1"/><col min="6" max="6" width="14" customWidth="1"/></cols>
+<sheetData>${sheetRows}</sheetData>
+<autoFilter ref="A5:F${lastRow}"/>
+<mergeCells count="4"><mergeCell ref="A1:F1"/><mergeCell ref="A2:F2"/><mergeCell ref="A3:F3"/><mergeCell ref="A4:F4"/></mergeCells>
+<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>
+</worksheet>`;
+ const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="4"><font><sz val="12"/><name val="Calibri"/></font>
+<font><b/><sz val="16"/><color rgb="FF0C2939"/><name val="Calibri"/></font>
+<font><b/><sz val="12"/><color rgb="FF0E7C9C"/><name val="Calibri"/></font>
+<font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>
+<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF0C2939"/><bgColor rgb="FF0C2939"/></patternFill></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>
+<border><left style="thin"><color rgb="FFD7E6EC"/></left><right style="thin"><color rgb="FFD7E6EC"/></right><top style="thin"><color rgb="FFD7E6EC"/></top><bottom style="thin"><color rgb="FFD7E6EC"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="6">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+</cellXfs></styleSheet>`;
+ const workbook=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<workbookViews><workbookView rightToLeft="1"/></workbookViews>
+<sheets><sheet name="قائمة الأسعار" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+ return _zipStore([
+  ['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+  ['_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ['xl/workbook.xml',workbook],
+  ['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+  ['xl/worksheets/sheet1.xml',sheet],
+  ['xl/styles.xml',styles]])}
+function exportPrices(){
+ const blob=new Blob([buildPriceWorkbook()],
+  {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='HPC-قائمة-الأسعار-منظمة.xlsx';a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 /* ===== تبويب الحساب الشهري: admin ود- هايدي فقط (الدكتورات لا يريانه إطلاقًا) ===== */
 let monthlyYm=null;
 function monthlyTab(){const el=document.getElementById('tab-monthly');if(!el)return;
@@ -1010,7 +1234,7 @@ window.addEventListener('online',netStatus);window.addEventListener('offline',ne
     localStorage.setItem('hpc_demo',JSON.stringify(DB));
     if(me&&DB.users[me.id])me={id:me.id,...DB.users[me.id],pass:me.pass};
     /* لو الإغلاق التلقائي غيّر حالات، خلي البصمة قبل التغيير عشان الحفظ يرفعها للسحابة */
-    lastHash=lastAutoClosedCount>0?beforeHash:JSON.stringify(DB);
+    lastHash=(lastAutoClosedCount>0||lastPriceCatalogMigrated>0)?beforeHash:JSON.stringify(DB);
   }
   async function pull(force){
     const res=await call({action:'pull',user:me.id,pass:me.pass,sinceRev:force?0:rev});

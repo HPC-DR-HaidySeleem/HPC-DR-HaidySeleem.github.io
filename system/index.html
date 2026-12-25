@@ -107,6 +107,7 @@ code.itm{background:#e8f3f7;border-radius:6px;padding:2px 8px;font-weight:bold;d
 <script>
 const localDateStr=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const todayStr=()=>localDateStr();
+const fmtDateDMY=date=>{const p=String(date||'').slice(0,10).split('-');return p.length===3?p[2].padStart(2,'0')+'/'+p[1].padStart(2,'0')+'/'+p[0]:String(date||'')};
 const yesterdayStr=()=>{const d=new Date();d.setDate(d.getDate()-1);return localDateStr(d)};
 const today=todayStr();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -884,7 +885,7 @@ function editDrawer(x){if(!isFullAdmin())return alert('تعديل حركات ا�
 function follow(){const rows=DB.follow.map((f,x)=>{const p=pet(f.pet),c=p?client(p.client):{};
  return `<tr><td>${f.date} ${f.date==todayStr()?'<span class="badge">اليوم</span>':''}</td><td>${p?p.name:f.pet} (${f.pet})</td><td>${f.type}</td><td>${c.name||''} ${fmtPhone(c.phone)}</td>
  <td>${f.done?'✓ تم':canEditData()?'<button onclick="markFollow('+x+')">تم التواصل</button>':'لم يتم بعد'}
- ${canEditData()&&c.phone?`<button class="green" onclick="window.open('https://wa.me/${waPhone(c.phone)}?text='+encodeURIComponent('تذكير من عيادة HPC: موعد ${f.type} لأليفكم ${p?p.name:''} اليوم. #هدفنا_راحتك_وصحة_اليفك'))">WhatsApp</button>`:''}</td></tr>`}).join('');
+ ${canEditData()&&c.phone?`<button class="green" onclick="window.open('https://wa.me/${waPhone(c.phone)}?text='+encodeURIComponent('تذكير من عيادة HPC: موعد ${f.type} لأليفكم ${p?p.name:''} بتاريخ ( ${fmtDateDMY(f.date)} ). #هدفنا_راحتك_وصحة_اليفك'))">WhatsApp</button>`:''}</td></tr>`}).join('');
  document.getElementById('tab-follow').innerHTML=`<div class="card"><h2>متابعات وتطعيمات</h2><table><tr><th>التاريخ</th><th>الحالة</th><th>النوع</th><th>صاحب الحالة</th><th></th></tr>${rows}</table></div>`}
 function markFollow(x){if(!canEditData())return alert('لا صلاحية لهذا التعديل');
  if(isMonthClosed(DB.follow[x].date)&&!isFullAdmin())return alert('هذا الشهر مغلق، ولا يعدّله إلا الصلاحيات الكاملة');

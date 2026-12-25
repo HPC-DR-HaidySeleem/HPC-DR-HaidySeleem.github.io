@@ -489,9 +489,7 @@ function editVisit(x){if(!isFullAdmin())return alert('تعديل الكشوفا�
  const diag=prompt('التشخيص والعلاج:',c.diagnosis||'');if(diag===null)return;
  const temp=prompt('درجة الحرارة (°م) — اتركها فارغة إن لم تُقاس:',c.temp??'');if(temp===null)return;
  const weight=prompt('الوزن (كجم) — اتركه فارغًا إن لم يُوزن:',c.weight??'');if(weight===null)return;
- if(temp!==''&&!(Number(temp)>=30&&Number(temp)<=45))return alert('درجة حرارة غير منطقية');
- if(weight!==''&&!(Number(weight)>0))return alert('وزن غير صحيح');
- c.diagnosis=diag.trim();c.temp=temp===''?'' :Number(temp);c.weight=weight===''?'' :Number(weight);
+ c.diagnosis=diag.trim();c.temp=temp===''?'' :(isNaN(Number(temp))?temp:Number(temp));c.weight=weight===''?'' :(isNaN(Number(weight))?weight:Number(weight));
  const inv=DB.invoices.find(i=>i.no===c.invoiceNo);
  if(inv){inv.diag=c.diagnosis;inv.temp=c.temp;inv.weight=c.weight;inv.editedBy=me.id;inv.editedAt=new Date().toISOString()}
  save();renderAll();alert('تم تعديل الكشف في السجل المرضي')}
@@ -610,8 +608,8 @@ function caseTab(){if(!selectedPet||!pet(selectedPet))selectedPet=DB.pets[0]?.co
  document.getElementById('tab-case').innerHTML=`<div class="card"><h2>تسجيل حالة</h2>
  ${casePickerHtml(petOptions)}
  <div id="case-owner"></div>
- <label>🌡 درجة الحرارة (°م):</label><input id="case-temp" type="number" step="0.1" min="30" max="45" placeholder="مثال: 38.5" style="width:130px">
- <label>⚖ الوزن اليوم (كجم):</label><input id="case-w" type="number" step="0.1" min="0" placeholder="الوزن اليوم" style="width:130px">
+ <label>🌡 درجة الحرارة (°م):</label><input id="case-temp" type="number" step="0.1" placeholder="مثال: 38.5" style="width:130px">
+ <label>⚖ الوزن اليوم (كجم):</label><input id="case-w" type="number" step="0.1" placeholder="الوزن اليوم" style="width:130px">
  <button class="green" id="case-examined-btn" onclick="this.textContent='✓ تم الكشف'">تم الكشف</button><br>
  <textarea id="case-diag" placeholder="التشخيص والعلاج" style="width:95%"></textarea><br>
  <label>نوع الزيارة:</label><select id="case-visit" onchange="caseVisitChanged()">
@@ -701,9 +699,7 @@ function drawCart(){const t=cart.reduce((s,l)=>s+l.price*l.qty,0);const el=docum
  <td>${l.price*l.qty}</td><td><button class="red" onclick="removeCart(${i})">حذف</button></td></tr>`).join('')||'<tr><td colspan=8>لا بنود بعد</td></tr>'}</table><h3>الإجمالي: ${money(t)}</h3>`;
  const p=document.getElementById('paid');if(p)p.value=t}
 function readTempWeight(tempId,weightId){const temp=val(tempId),weight=val(weightId);
- if(temp!==''&&!(Number(temp)>=30&&Number(temp)<=45))return{error:'درجة حرارة غير منطقية (٣٠–٤٥ °م)'};
- if(weight!==''&&!(Number(weight)>0))return{error:'الوزن يجب أن يكون أكبر من صفر'};
- return{temp:temp===''?'' :Number(temp),weight:weight===''?'' :Number(weight)}}
+ return{temp:temp===''?'' :(isNaN(Number(temp))?temp:Number(temp)),weight:weight===''?'' :(isNaN(Number(weight))?weight:Number(weight))}}
 function upsertVisitForInvoice(inv){let c=DB.cases.find(x=>x.invoiceNo===inv.no);
  if(!c){c={invoiceNo:inv.no};DB.cases.push(c)}
  Object.assign(c,{date:inv.date,time:inv.time,pet:inv.pet,client:inv.client,doctor:inv.doctor,
